@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sonar — Game Manual (Picocomputer RP6502)</title>
+<!--
+  16-page 5 x 7 inch pocket booklet for Sonar: A Ping in the Dark (Picocomputer RP6502).
+  Built with tools/make_manual.py -> docs/manual/Sonar_RP6502_Manual_5x7.pdf.
+-->
+<style>
+:root {
+  --page-w: 5in; --page-h: 7in; --base: 8.6pt; --pad: 0.34in 0.36in 0.38in;
+  --ink: #101915; --paper: #fbfdf8; --muted: #4f5b55;
+  --scope: #051310; --phos: #38c96b; --glow: #78f09c; --cyan: #24b8dc;
+  --gold: #e6b422; --red: #d93c4a; --deep: #0b2c20;
+}
+@page { size: 5in 7in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #555; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: var(--base); line-height: 1.31; color: var(--ink); }
+.page {
+  width: var(--page-w); height: var(--page-h); padding: var(--pad);
+  background: var(--paper); position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; margin: 0 auto;
+}
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 14px rgba(0,0,0,.45); } }
+.folio {
+  position: absolute; bottom: 0.15in; left: 0; right: 0; text-align: center;
+  font-family: Futura, "Avenir Next", sans-serif; font-size: 0.8em;
+  color: var(--muted); letter-spacing: .1em;
+}
+
+h1, h2, h3 { font-family: Futura, "Avenir Next", "Helvetica Neue", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+h2 { font-size: 1.44em; line-height: 1.1; margin-bottom: 0.14em; color: var(--deep); }
+h2 + .stripes { margin-bottom: 0.7em; }
+h3 { font-size: 0.98em; margin: 0.72em 0 0.22em; letter-spacing: .07em; color: var(--deep); }
+.stripes { height: 0.46em; display: grid; grid-template-rows: 1fr 1fr 1fr; gap: 0.09em; width: 100%; }
+.stripes i { display: block; }
+.stripes i:nth-child(1) { background: var(--phos); }
+.stripes i:nth-child(2) { background: var(--cyan); }
+.stripes i:nth-child(3) { background: var(--gold); }
+
+p { margin: 0 0 0.48em; }
+ul, ol { margin: 0 0 0.50em; padding-left: 1.15em; }
+li { margin-bottom: 0.20em; }
+b, strong { font-weight: 700; }
+code { font-family: Menlo, Consolas, monospace; font-size: 0.88em; background: #e8efe9; padding: 0.05em 0.25em; border-radius: 0.18em; }
+
+.shot { display: block; width: 100%; image-rendering: pixelated; border: 0.08em solid #0b2418; border-radius: 0.12em; background: #000; }
+.shot.sm { width: 80%; margin: 0 auto; }
+.cap { font-size: 0.79em; color: var(--muted); margin: 0.20em 0 0.54em; text-align: center; }
+.note { border-left: 0.3em solid var(--gold); padding: 0.32em 0.56em; background: #faf4dc; margin: 0.45em 0; font-size: 0.93em; }
+.warn { border-left: 0.3em solid var(--red); padding: 0.32em 0.56em; background: #fae6e8; margin: 0.45em 0; font-size: 0.93em; }
+.tip { border-left: 0.3em solid var(--phos); padding: 0.32em 0.56em; background: #e6f6ec; margin: 0.45em 0; font-size: 0.93em; }
+
+table { border-collapse: collapse; width: 100%; margin: 0.22em 0 0.52em; font-size: 0.91em; }
+td, th { padding: 0.18em 0.26em; vertical-align: middle; text-align: left; border-bottom: 0.06em solid #cfd8d1; }
+th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; font-size: 0.79em; letter-spacing: .07em; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; align-items: start; }
+
+/* Cover */
+.cover { background: var(--scope); color: #fff; padding: 0; }
+.cover .band {
+  background: #000; color: #c8f2dc; font-family: Futura, "Avenir Next", sans-serif;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .22em; font-size: 0.86em;
+  padding: 0.62em 0 0.52em; text-align: center;
+}
+.cover .band + .stripes { height: 0.62em; gap: 0; }
+.cover .title-block { text-align: center; padding: 1.05em 0.4in 0.45em; }
+.cover .title-main {
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 800; font-size: 3.5em;
+  letter-spacing: .22em; line-height: 1.04; color: var(--glow);
+  text-shadow: 0 3px 0 #14542b, 0 0 22px rgba(120,240,156,.45);
+}
+.cover .title-sub {
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.95em;
+  letter-spacing: .28em; text-transform: uppercase; color: var(--cyan);
+  margin-top: 0.35em;
+}
+.cover .tagline {
+  text-align: center; font-size: 0.88em; color: #b9ddd0; margin: 0.45em 0.45in 0.85em;
+  font-style: italic;
+}
+.cover .art { display: block; width: 100%; image-rendering: pixelated; border-top: 2px solid #1a543c; border-bottom: 2px solid #1a543c; }
+.cover .foot {
+  position: absolute; bottom: 0; left: 0; right: 0; background: #000; text-align: center;
+  padding: 0.6em 0 0.65em; font-family: Futura, "Avenir Next", sans-serif;
+  font-size: 0.78em; letter-spacing: .12em; text-transform: uppercase; color: #cde2da;
+}
+.cover .foot b { color: var(--gold); }
+
+/* TOC */
+.toc { list-style: none; padding: 0; margin: 0.2em 0 0; }
+.toc li { display: flex; align-items: baseline; margin-bottom: 0.36em; font-size: 0.96em; }
+.toc li span:first-child { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.toc li .dots { flex: 1; border-bottom: 0.1em dotted #9aa59f; margin: 0 0.4em; transform: translateY(-0.22em); }
+
+/* Controls */
+.keys { display: grid; grid-template-columns: 8.2em 1fr; gap: 0.32em 0.55em; align-items: center; margin: 0.35em 0 0.55em; }
+.key {
+  background: var(--deep); color: #fff; font-family: Futura, "Avenir Next", sans-serif;
+  font-weight: 700; text-transform: uppercase; font-size: 0.74em; letter-spacing: .04em;
+  text-align: center; padding: 0.30em 0.25em; border-radius: 0.28em;
+}
+.key.a { background: #238a49; }
+.key.b { background: var(--red); }
+.key.c { background: #147a96; }
+.key.st { background: #444e4a; }
+
+/* HUD callouts */
+.hud { position: relative; margin: 0.28em 0 1.45em; }
+.hud img { width: 100%; display: block; image-rendering: pixelated; border: 0.08em solid #0b2418; }
+.hud .tag {
+  position: absolute; top: 100%; transform: translateX(-50%); margin-top: 0.14em;
+  width: 1.36em; height: 1.36em; border-radius: 50%; background: var(--gold); color: #000;
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.80em;
+  text-align: center; line-height: 1.36em; border: 0.08em solid #222;
+}
+.hud .tag.top { background: var(--cyan); color: #04151c; }
+.legend { display: grid; grid-template-columns: 1.55em 1fr; gap: 0.20em 0.38em; font-size: 0.89em; }
+.legend .n {
+  width: 1.36em; height: 1.36em; border-radius: 50%; background: var(--gold); color: #000;
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.80em;
+  text-align: center; line-height: 1.36em; border: 0.08em solid #222;
+}
+.legend .n.top { background: var(--cyan); color: #04151c; }
+
+/* Sprite Dossiers */
+.foe { display: grid; grid-template-columns: 4.9em 1fr; gap: 0.55em; align-items: center; padding: 0.36em 0; border-bottom: 0.06em solid #cfd8d1; }
+.foe:last-of-type { border-bottom: 0; }
+.foe .pic {
+  background: #040d0a; border-radius: 0.26em; height: 3.1em;
+  display: flex; align-items: center; justify-content: center; padding: 0.3em;
+  border: 0.06em solid #1b4d34;
+}
+.foe .pic img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.foe h3 { margin: 0 0 0.08em; font-size: 0.93em; }
+.foe p { margin: 0; font-size: 0.89em; line-height: 1.25; }
+
+/* Printable cave chart */
+.chart { display: grid; grid-template-columns: 1.3em repeat(10, 1fr); gap: 0; margin: 0.28em 0 0.38em; font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.82em; }
+.chart div { height: 2.12em; border-right: 0.06em solid #b1bfb6; border-bottom: 0.06em solid #b1bfb6; }
+.chart .h { border: 0; height: auto; text-align: center; color: var(--muted); padding-bottom: 0.14em; }
+.chart .r { border: 0; text-align: right; padding-right: 0.24em; line-height: 2.12em; color: var(--muted); }
+.chart .c0 { border-left: 0.06em solid #b1bfb6; }
+.chart .top { border-top: 0.06em solid #b1bfb6; }
+.chart .sea { background: #dff1f8; }
+
+/* Ruled notes */
+.lines { margin-top: 0.45em; }
+.lines div { border-bottom: 0.06em solid #c0cbc4; height: 1.72em; }
+
+/* Back Cover */
+.back { background: var(--scope); color: #e2f2eb; }
+.back h2 { color: var(--glow); }
+.back .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.44em; margin: 0.52em 0 0.72em; }
+.back .grid4 img { width: 100%; image-rendering: pixelated; display: block; border: 0.08em solid #000; }
+.back p { color: #c7e0d6; }
+.back li { color: #d8ece4; }
+.back .small { font-size: 0.79em; color: #87aba0; margin-top: 0.95em; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. COVER ==================== -->
+<section class="page cover">
+  <div class="band">For the Picocomputer RP6502</div>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <div class="title-block">
+    <div class="title-main">SONAR</div>
+    <div class="title-sub">A Ping in the Dark</div>
+  </div>
+  <div class="tagline">Every ping lights the way. Every ping is heard.</div>
+  <img class="art" src="img/cover.png" alt="Sonar — Explorer Submarine, Sonar Ring, and Crimson Hunter">
+  <div class="foot"><b>Game Manual</b> &nbsp;&middot;&nbsp; 1 Player &nbsp;&middot;&nbsp; Gamepad / Keyboard &nbsp;&middot;&nbsp; OPL2 FM</div>
+</section>
+
+<!-- ==================== 2. CONTENTS ==================== -->
+<section class="page">
+  <h2>Contents</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <ul class="toc">
+    <li><span>The Story: Under the Bay</span><span class="dots"></span><span>3</span></li>
+    <li><span>Getting Started &amp; Cave Seeds</span><span class="dots"></span><span>4</span></li>
+    <li><span>Gamepad &amp; Keyboard Controls</span><span class="dots"></span><span>5</span></li>
+    <li><span>The Screen &amp; Instrument Console</span><span class="dots"></span><span>6</span></li>
+    <li><span>Your Sonar</span><span class="dots"></span><span>7</span></li>
+    <li><span>The Engine &amp; Passages</span><span class="dots"></span><span>8</span></li>
+    <li><span>The Caves &amp; Depth Zones</span><span class="dots"></span><span>9</span></li>
+    <li><span>Prizes &amp; Air Supply</span><span class="dots"></span><span>10</span></li>
+    <li><span>The Hunter</span><span class="dots"></span><span>11</span></li>
+    <li><span>Seeing &amp; Hearing the Hunter</span><span class="dots"></span><span>12</span></li>
+    <li><span>Decoys &amp; Sector Chart</span><span class="dots"></span><span>13</span></li>
+    <li><span>Diver's Strategy Guide</span><span class="dots"></span><span>14</span></li>
+    <li><span>Printable Cave Chart</span><span class="dots"></span><span>15</span></li>
+  </ul>
+  <div class="note" style="margin-top:0.65em">
+    <b>Picocomputer RP6502 Edition:</b> Rebuilt natively for the 8&nbsp;MHz 65C02 with 100% custom 4bpp Mode&nbsp;2 &amp; Mode&nbsp;5 graphics, a live <b>Sonar Sector Chart</b>, adaptive <b>7-channel OPL2 FM</b> music, and automatic record saving to <code>SAVE:sonar.dat</code>. Every 4-digit cave seed generates the exact same 100-screen cave as the Atari 7800 original.
+  </div>
+  <div class="folio">2</div>
+</section>
+
+<!-- ==================== 3. THE STORY ==================== -->
+<section class="page">
+  <h2>Under the Bay</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Beneath the bay lies a maze of flooded caves, a hundred chambers deep, where no light has ever reached. Somewhere in that dark lie <b>forty gold prizes</b>, the lost cargo of a ship that went down long ago.</p>
+  <p>You have a one-person explorer submarine, <b>five minutes of air</b>, three acoustic decoys, and a <b>sonar</b>. Press fire and a ring of sound races out through the water: the cavern walls glow bright phosphor green, sunken gold glints back, and then the dark closes in again.</p>
+  <img class="shot sm" src="img/surface.png" alt="First sonar ping under the sunlit surface">
+  <div class="cap">The first ping just beneath the shimmering surface waves in Cave 0427 (Sector J0).</div>
+  <p>But you are not alone down there. <b>Something else prowls the caves</b>: a crimson hunter submarine that stalks by sound. Every ping you make, it hears. It can't tell exactly where you are, but it will come to search&mdash;pinging as it moves. If its ping finds you in open water, it comes straight for you.</p>
+  <p>Find the forty prizes, carry them back to the surface, and don't be found.</p>
+  <div class="folio">3</div>
+</section>
+
+<!-- ==================== 4. GETTING STARTED ==================== -->
+<section class="page">
+  <h2>Getting Started</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Load <code>RP6502_Sonar.rp6502</code> on your Picocomputer RP6502 (or launch the browser edition) with a USB gamepad or keyboard attached. The pulsing sonar scope title appears with an orchestral OPL2 FM theme. Press <b>Fire</b> to dive.</p>
+  <img class="shot sm" src="img/title.png" alt="RP6502 Sonar Title Screen">
+  <div class="cap">The Title Scope: live ping sweep, cave seed selector, and your persistent Best Dive.</div>
+  <h3>Choosing a Cave (0000&ndash;9999)</h3>
+  <p>Every dive is into a 100-screen cave built from a four-digit <b>cave number</b>: <b>10,000 caves</b> in all, and the same number always generates the exact same world.</p>
+  <ul>
+    <li><b>CAVE: RANDOM</b> rolls a fresh cave as you dive. Its number appears on the top console bar and the Finale screen.</li>
+    <li>Press any <b>Arrow / D-Pad</b> direction on the title to recall the last cave number and edit digits (<b>Left/Right</b> picks a digit; <b>Up/Down</b> changes it).</li>
+    <li>Press <b>Decoy</b> (<code>X</code> / Gamepad <code>B</code>) to return to <b>RANDOM</b>.</li>
+  </ul>
+  <div class="tip">
+    <b>Persistent Records:</b> Your <b>Best Dive</b>, cleared caves count, and last cave seed are saved automatically to <code>SAVE:sonar.dat</code> across reboots.
+  </div>
+  <div class="folio">4</div>
+</section>
+
+<!-- ==================== 5. CONTROLS ==================== -->
+<section class="page">
+  <h2>Controls</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Play with any USB gamepad or keyboard. The submarine has smooth underwater inertia: thrust to accelerate and release to coast gently to a stop.</p>
+  <div class="keys">
+    <div class="key">D-Pad / Arrows / WASD</div><div><b>Steer the sub.</b> Thrusting runs the silent <b>engine glow</b>, dimly lighting rock walls right beside your hull (page&nbsp;8).</div>
+    <div class="key a">A / Z / Space / Enter</div><div><b>Sonar Ping.</b> Sends a 64-ray pulse outward, lighting walls, prizes, air pockets, and the hunter. <b>Every ping is heard.</b></div>
+    <div class="key b">B / X / C / Esc</div><div><b>Drop a Decoy.</b> Pings in your place for ~25 seconds to lure the hunter away. Three per dive.</div>
+    <div class="key c">SELECT / Tab / M</div><div><b>Sonar Sector Chart.</b> Pauses the dive to inspect discovered sectors, passages, prizes, and air pockets.</div>
+    <div class="key st">START / P</div><div><b>Pause / Abort Dive.</b> Opens the riveted confirmation dialog (<code>Y</code>/<code>Z</code>/<code>A</code> quits to title; <code>N</code>/<code>X</code>/<code>P</code>/<code>B</code> resumes safely).</div>
+  </div>
+  <h3>On the Title Screen</h3>
+  <div class="keys">
+    <div class="key a">Fire (A / Z / Enter)</div><div>Start dive.</div>
+    <div class="key">D-Pad / Arrows</div><div>Recall and edit the 4-digit cave number (page&nbsp;4).</div>
+    <div class="key b">Decoy (B / X / Esc)</div><div>Switch back to <b>CAVE: RANDOM</b>.</div>
+  </div>
+  <div class="tip">
+    <b>Bump, don't crash:</b> The sub bounces gently off rock with a soft thud and never takes hull damage. Only the hunter and an empty air tank can end a dive.
+  </div>
+  <div class="folio">5</div>
+</section>
+
+<!-- ==================== 6. THE SCREEN ==================== -->
+<section class="page">
+  <h2>The Screen</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Between the riveted top telemetry bar and bottom instrument console lies pitch-black water and unseen rock. Only what your sonar lights&mdash;or your engine illuminates&mdash;appears before fading back to dark.</p>
+  <img class="shot sm" src="img/prize.png" alt="A sonar ping lighting cave walls and a gold prize" style="width:70%">
+  <div class="cap">A sonar wavefront illuminating cavern walls and a sparkling gold prize.</div>
+  <div class="hud" style="margin-bottom:1.25em">
+    <img src="img/hud_top.png" alt="Top telemetry bar">
+    <span class="tag top" style="left:41%">A</span>
+    <span class="tag top" style="left:69%">B</span>
+    <span class="tag top" style="left:87%">C</span>
+  </div>
+  <div class="hud">
+    <img src="img/hud_bot.png" alt="Bottom submarine instrument console">
+    <span class="tag" style="left:11%">1</span>
+    <span class="tag" style="left:30%">2</span>
+    <span class="tag" style="left:47%">3</span>
+    <span class="tag" style="left:61%">4</span>
+    <span class="tag" style="left:84%">5</span>
+  </div>
+  <div class="legend">
+    <div class="n top">A</div><div><b>Cave Number</b>: the 4-digit seed for this dive (e.g. <code>0427</code>).</div>
+    <div class="n top">B</div><div><b>Depth Zone</b>: <code>SURFACE</code>, <code>SHALLOW</code> (rows 0&ndash;2), <code>MIDCAVE</code> (3&ndash;5), or <code>ABYSS</code> (6&ndash;9).</div>
+    <div class="n top">C</div><div><b>Threat LED</b>: green <code>QUIET</code>, gold <code>SRCH</code>, cyan <code>DECOY</code>, or blinking red <code>HUNT!</code></div>
+    <div class="n">1</div><div><b>Prizes Aboard</b>: carried in your hold, not yet banked at the surface.</div>
+    <div class="n">2</div><div><b>Prizes Home</b>: safely banked out of 40.</div>
+    <div class="n">3</div><div><b>Decoys</b> remaining for this dive (max 3).</div>
+    <div class="n">4</div><div><b>Sector</b>: column <b>A</b> (west) to <b>J</b> (east), depth <b>0</b> (surface) to <b>9</b> (abyss).</div>
+    <div class="n">5</div><div><b>5-Minute Air Gauge</b>: 8 color-graded blocks (~37.5s each; turns gold, then flashes red).</div>
+  </div>
+  <div class="folio">6</div>
+</section>
+
+<!-- ==================== 7. YOUR SONAR ==================== -->
+<section class="page">
+  <h2>Your Sonar</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Press <b>Ping</b> and 64 acoustic rays race outward behind a glowing 16-spark wavefront. Near walls light first and distant walls moments later, with live echoes pitched lower the farther they travel&mdash;you can <i>hear</i> how open a chamber is.</p>
+  <ul>
+    <li>Lit rock blazes <b>bright mint-white</b> for about a second, softens to <b>emerald</b>, dims to a <b>faint teal trace</b>, and vanishes back into darkness.</li>
+    <li>Each ping rotates its ray offset slightly, so a second ping fills in tight corners the first missed.</li>
+    <li>Sound stops at the screen edge: the next sector remains dark until you cross into it.</li>
+  </ul>
+  <h3>What a Ping Reveals</h3>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_gem.png" alt="Gold prize gem"></div>
+    <div><h3>Gold Prizes</h3>
+    <p>Glint bright gold with a chime when the wavefront passes&mdash;<b>even through solid rock</b>. Swim into a gem to bring it aboard.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_hunter.png" alt="Crimson Hunter"></div>
+    <div><h3>The Hunter</h3>
+    <p>Flashes crimson wherever your ping catches it on your screen.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_air.png" alt="Air pocket"></div>
+    <div><h3>Air Pockets</h3>
+    <p>Electric-cyan ripples trapped under cave ceilings. Like prizes, your ping reveals them even through rock (page&nbsp;10).</p></div>
+  </div>
+  <div class="warn">
+    <b>Every ping is heard.</b> The hunter hears your pulse from anywhere in the 100-screen cave and moves toward that region to search.
+  </div>
+  <div class="folio">7</div>
+</section>
+
+<!-- ==================== 8. THE ENGINE ==================== -->
+<section class="page">
+  <h2>The Engine</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Steer with the D-pad or keys to engage the propeller, leaving a trail of rising wake bubbles. Because the sub carries momentum, use gentle taps through narrow shafts.</p>
+  <img class="shot sm" src="img/glow_zoom.png" alt="Engine glow lighting rock beside the submarine" style="width:56%">
+  <div class="cap">Thrusting alongside a wall: the silent engine glow reveals rock inches from your bow.</div>
+  <ul>
+    <li>While thrusting, your hull emits a short-range <b>engine glow</b> that dimly outlines rock right beside the sub. You can feel your way through familiar corridors without making a sound.</li>
+    <li>Prizes, air pockets, and the hunter also reveal themselves inside this close glow.</li>
+    <li>The hunter <b>cannot hear your engine</b>. However, it spots a moving submarine from twice as far away as a motionless one. When it's close, cut thrust and hold still.</li>
+  </ul>
+  <h3>Crossing Between Sectors</h3>
+  <p>Each screen holds two linked chambers side by side. Swim cleanly through an opening at the screen edge to enter the neighboring sector&mdash;dark until you ping. Exits always sit at fixed points: halfway down the left and right walls, and centered on the top and bottom of each half-chamber.</p>
+  <div class="tip">
+    <b>Tip:</b> Entering a new sector? Ping once from the doorway, memorize the exits, then glide across on engine glow alone.
+  </div>
+  <div class="folio">8</div>
+</section>
+
+<!-- ==================== 9. THE CAVES ==================== -->
+<section class="page">
+  <h2>The Caves &amp; Depth Zones</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Every cave spans <b>10 &times; 10 sectors</b>: columns <b>A</b> through <b>J</b> across and depth rows <b>0</b> through <b>9</b> down. You begin just under the sunlit surface wave at the top of a vertical shaft somewhere in row&nbsp;0.</p>
+  <img class="shot sm" src="img/surface.png" alt="Surface shaft in Cave 0427" style="width:76%">
+  <div class="cap">Sector J0 in Cave 0427: the shimmering surface wave stays lit as your home beacon.</div>
+  <ul>
+    <li>Chambers connect in an interwoven network full of <b>loops</b> and alternate routes, so you can almost always circle around a hunting predator.</li>
+    <li><b>Depth-Reactive Palette &amp; Music:</b> As you descend from <b>Shallows</b> (rows 0&ndash;2) through <b>Mid-Caves</b> (rows 3&ndash;5) into the <b>Abyss</b> (rows 6&ndash;9), the cavern phosphor deepens and additional voices open in the 7-channel OPL2 soundtrack.</li>
+  </ul>
+  <div class="two" style="margin-top:0.35em">
+    <div>
+      <img class="shot" src="img/quit.png" alt="Quit confirmation dialog">
+      <div class="cap">Press <b>P</b> / <b>START</b> to pause or confirm quitting.</div>
+    </div>
+    <div style="font-size:0.91em">
+      <p><b>Safe Pause &amp; Abort:</b> Pushing <code>P</code> or <code>START</code> never ends your dive by accident&mdash;it freezes the action and asks you to confirm before returning to the Title screen.</p>
+    </div>
+  </div>
+  <div class="folio">9</div>
+</section>
+
+<!-- ==================== 10. PRIZES & AIR ==================== -->
+<section class="page">
+  <h2>Prizes &amp; Air Supply</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <h3>The Forty Gold Prizes</h3>
+  <p>Forty sunken gems are scattered across the entire 100-screen cave from the sunlit shallows to the deepest abyss. Touch any gem to haul it aboard&mdash;your hold has no weight limit.</p>
+  <ul>
+    <li>Carried prizes only count once <b>banked at the surface</b>.</li>
+    <li>If you are caught or run out of air, every unbanked prize aboard is lost; only prizes already brought home count toward your score and <b>Best Dive</b>.</li>
+    <li>Bank all <b>40 prizes</b> to clear the cave and calm the waters.</li>
+  </ul>
+  <h3>Five Minutes of Air</h3>
+  <p>Your tanks hold <b>five minutes of air</b> across 8 segmented blocks (~37.5&nbsp;seconds per block). The gauge shifts from cyan to gold, then flashes crimson with an urgent warning <b>pip</b> during your final 48&nbsp;seconds.</p>
+  <img class="shot sm" src="img/pocket.png" alt="Glowing cyan air pocket under rock ceiling" style="width:74%">
+  <div class="cap">A glowing electric-cyan air pocket revealed under a rock ceiling by your sonar ping.</div>
+  <ul>
+    <li><b>The Surface</b> refills your tanks immediately while banking any prizes aboard.</li>
+    <li><b>Air Pockets</b> (25 per cave&mdash;roughly one in every four sectors) trap breathable air beneath cavern ceilings. Swim up into one to refill rapidly in a stream of bubbles.</li>
+  </ul>
+  <div class="folio">10</div>
+</section>
+
+<!-- ==================== 11. THE HUNTER ==================== -->
+<section class="page">
+  <h2>The Hunter</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_hunter.png" alt="The Crimson Hunter"></div>
+    <div><h3>The Hunter Submarine</h3>
+    <p>A predatory crimson vessel patrolling the deep when you dive. It knows every tunnel in the cave and never stops listening. One touch ends your dive.</p></div>
+  </div>
+  <h3>How It Hunts</h3>
+  <ul>
+    <li><b>Patrol:</b> When all is quiet, it roams steadily from chamber to chamber across the cave graph.</li>
+    <li><b>Sound Investigation:</b> It hears every player ping from anywhere in the cave, heading for a chamber within a sector of where you pinged and searching there.</li>
+    <li><b>Active Sonar:</b> The hunter pings upon entering a sector and periodically while searching. <b>Its ping locks onto you</b> if an unbroken line of water connects you&mdash;intervening rock shields you completely.</li>
+    <li><b>Close Vision:</b> Up close, it spots a moving sub from twice as far away as a stationary one.</li>
+    <li><b>Pursuit:</b> Once locked on, the top LED flashes red <code>HUNT!</code> and the 7-channel OPL2 breakbeat chase theme kicks in. <b>You are faster at full thrust</b>&mdash;break line of sight and outrun it!</li>
+    <li><b>Giving Up:</b> After losing sight, it searches your last known chamber with active pings. Stay silent behind rock and it eventually breaks off.</li>
+  </ul>
+  <div class="warn">
+    <b>Remember:</b> Your engine is silent. Pinging carelessly&mdash;or lingering in open water when you hear the hunter's low <i>bwoong</i>&mdash;is what gives you away.
+  </div>
+  <div class="folio">11</div>
+</section>
+
+<!-- ==================== 12. SEEING THE HUNTER ==================== -->
+<section class="page">
+  <h2>Seeing &amp; Hearing the Hunter</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <div class="two">
+    <div>
+      <img class="shot" src="img/hunter.png" alt="Hunter illuminated by sonar ping">
+      <div class="cap">Your ping catches the crimson hunter in open water.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/bearing.png" alt="Crimson bearing pips pointing toward off-screen hunter">
+      <div class="cap">Off-screen hunter ping: crimson pips point its bearing.</div>
+    </div>
+  </div>
+  <ul>
+    <li><b>In your ping:</b> flashes red on screen as your green wavefront sweeps past it.</li>
+    <li><b>In its own ping:</b> on your screen, its crimson 16-spark sonar ring lights the surrounding walls and reveals its hull.</li>
+    <li><b>Direct sight:</b> within roughly six tile-widths horizontally and four vertically, you always see it without pinging&mdash;and inside your engine glow.</li>
+  </ul>
+  <h3>Off-Screen Bearing Pips</h3>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_pip.png" alt="Crimson bearing pip"></div>
+    <div><p>Whenever the hunter pings from <b>another sector</b>, you hear a faint, low <i>bwoong</i> and <b>1 to 4 crimson dots</b> stream outward from your sub pointing toward it for 1.5&nbsp;seconds. <b>One dot</b> means distant; <b>four dots</b> means it is right next door.</p></div>
+  </div>
+  <h3>Acoustic Cues</h3>
+  <ul>
+    <li><b>Low <i>bwoong</i>:</b> hunter sonar ping (deep and loud on your screen, muffled from afar).</li>
+    <li><b>Harsh FM sting &amp; rising clicks:</b> sonar lock! As the hunter closes in, more breakbeat music layers open and rapid lock clicks accelerate.</li>
+  </ul>
+  <div class="folio">12</div>
+</section>
+
+<!-- ==================== 13. DECOYS & SECTOR CHART ==================== -->
+<section class="page">
+  <h2>Decoys &amp; Sector Chart</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>You carry <b>three acoustic decoys</b> per dive. Press <b>Decoy</b> (<code>X</code> / Gamepad <code>B</code>) to drop one in place: moments later it fires bright cyan sonar rings (15 pings over ~25&nbsp;seconds), lighting nearby rock while pulling the hunter straight toward it&mdash;even mid-chase!</p>
+  <div class="two">
+    <div>
+      <img class="shot" src="img/decoy.png" alt="Pulsing cyan decoy firing sonar ring">
+      <div class="cap">Cyan decoy wavefront drawing the crimson hunter away.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/chart.png" alt="RP6502 Sonar Sector Chart overlay">
+      <div class="cap">Press <b>Tab</b> / <b>M</b> / <b>SELECT</b> for the live Sector Chart.</div>
+    </div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_decoy.png" alt="Decoy beacon"></div>
+    <div><h3>The Decoy Beacon</h3>
+    <p>Fires 15 cyan sonar rings (~25&nbsp;seconds) even after you leave the sector. The hunter always abandons pursuit to chase an active decoy.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_boom.png" alt="Underwater shockwave"></div>
+    <div><h3>Decoy Detonation</h3>
+    <p>When the hunter reaches a decoy, it detonates in a <b>24&times;24 cyan shockwave</b>, destroying the hunter! A replacement respawns at the far end of the cave.</p></div>
+  </div>
+  <div class="note" style="margin-top:0.45em">
+    <b>Live Sonar Sector Chart:</b> Press <code>Tab</code>, <code>M</code>, or Gamepad <code>SELECT</code> at any time to pause and inspect every visited sector, its open passages, surface shaft, spotted prizes, and air pockets&mdash;leaving unexplored sectors dark.
+  </div>
+  <div class="folio">13</div>
+</section>
+
+<!-- ==================== 14. STRATEGY ==================== -->
+<section class="page">
+  <h2>Diver's Strategy Guide</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <ul>
+    <li><b>Ping, then move.</b> A ping draws the hunter to where you <i>were</i>. Read the walls quickly and glide on.</li>
+    <li><b>Use rock as cover.</b> The hunter's sonar only locks on through clear water. Hear a nearby <i>bwoong</i>? Tuck behind a stone pillar.</li>
+    <li><b>Cut engines when it's close.</b> A still sub is invisible until the hunter is nearly on top of you. Let it pass.</li>
+    <li><b>Read the bearing pips.</b> Three or four crimson dots mean danger in that direction&mdash;take the opposite exit.</li>
+    <li><b>Run, don't freeze, once spotted.</b> Full thrust outruns the hunter. Break sightlines around a corner and go silent.</li>
+    <li><b>Save a decoy for tight escapes.</b> Dropping a decoy mid-chase breaks the lock immediately and buys precious time when it detonates.</li>
+    <li><b>Use the Sector Chart to plan air loops.</b> With <b>5&nbsp;minutes of air</b>, chain deep air pockets into fast loops back to the surface shaft.</li>
+    <li><b>Bank prizes early and often.</b> Carrying 10 gems straight into the hunter costs everything. Surfacing banks your haul and tops off your tanks in one trip.</li>
+    <li><b>Share favorite cave seeds.</b> Write down great 4-digit numbers and challenge friends on the exact same layout.</li>
+  </ul>
+  <img class="shot sm" src="img/ending.png" alt="Dive Finale Summary Screen" style="width:62%">
+  <div class="cap">The Finale screen logs your prizes home, Best Dive record, cave number, and sectors explored.</div>
+  <div class="folio">14</div>
+</section>
+
+<!-- ==================== 15. CAVE CHART ==================== -->
+<section class="page">
+  <h2>Printable Cave Chart</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p style="font-size:0.86em;color:var(--muted)">Cave number ____________. Sketch passages, surface shaft, prized clusters, and deep air pockets:</p>
+  <div class="chart">
+    <span class="h"></span><span class="h">A</span><span class="h">B</span><span class="h">C</span><span class="h">D</span><span class="h">E</span><span class="h">F</span><span class="h">G</span><span class="h">H</span><span class="h">I</span><span class="h">J</span>
+    <span class="r">0</span><div class="c0 top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div><div class="top sea"></div>
+    <span class="r">1</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">2</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">3</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">4</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">5</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">6</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">7</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">8</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    <span class="r">9</span><div class="c0"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+  </div>
+  <p style="font-size:0.82em;color:var(--muted)">Each square is one sector (two side-by-side chambers). Row&nbsp;0 borders the sunlit surface.</p>
+  <div class="lines">
+    <div></div><div></div><div></div><div></div>
+  </div>
+  <div class="folio">15</div>
+</section>
+
+<!-- ==================== 16. BACK COVER ==================== -->
+<section class="page back">
+  <h2>Sonar</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p><b>The dark is total. The gold is down there. So is something else.</b></p>
+  <div class="grid4">
+    <img src="img/title.png" alt="Sonar Title Scope">
+    <img src="img/prize.png" alt="Gold prize revealed by sonar ping">
+    <img src="img/hunter.png" alt="Crimson Hunter contact">
+    <img src="img/chart.png" alt="Live Sonar Sector Chart">
+  </div>
+  <ul>
+    <li><b>10,000 seeded caves</b> of 100 interconnected screens, bit-for-bit compatible with Sonar 7800</li>
+    <li><b>64-ray acoustic sonar</b> with live 16-spark wavefronts, multi-tone phosphor decay, and distance-pitched echoes</li>
+    <li><b>Custom 4bpp Mode 2 &amp; Mode 5 graphics</b>: riveted instrument console, depth-reactive palettes, and live <b>Sector Chart</b></li>
+    <li><b>Five minutes of air</b>, 40 sunken prizes, 25 air pockets, and 3 explosive acoustic decoys</li>
+    <li><b>Adaptive 7-channel OPL2 FM soundtrack</b> that layers open as you descend or as the hunter closes in</li>
+  </ul>
+  <p class="small">
+    <b>SONAR: A PING IN THE DARK</b><br>
+    Picocomputer RP6502 Edition &middot; USB Gamepad &amp; Keyboard &middot; Yamaha OPL2 FM &middot; SAVE: Persistence.<br>
+    Jason Rowe, 2026.
+  </p>
+</section>
+</body>
+</html>

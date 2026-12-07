@@ -7,6 +7,10 @@ frames: 48
 -->
 [![RP6502_Sonar](https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/screenshot.png)](https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/)
 
+![RP6502 Sonar Gameplay Showcase](docs/sonar_showcase.gif)
+
+**[Read the 16-Page 5×7 Pocket Game Manual (PDF)](docs/manual/Sonar_RP6502_Manual_5x7.pdf)**
+
 A Picocomputer 6502 (**RP6502**) enhanced port of **Sonar** (originally created for the Atari 7800 + AstroCart MathUnit), rebuilt natively in C for the RP6502's 8 MHz 65C02 CPU, 320×240 3-plane 4bpp VGA graphics (**100% custom Mode 2 + Mode 5 — zero Mode 1 text**), Yamaha OPL2 FM audio, USB keyboard/gamepad input, and `SAVE:` filesystem persistence.
 
 ## Overview
@@ -67,10 +71,12 @@ python3 tools/test_mechanics.py
 All generated assets are committed and can be rebuilt with standard-library Python 3:
 
 ```bash
-python3 tools/gen_rooms.py  # data/rooms.bin, data/room_solid.bin, src/gen/world_data.{h,c}
-python3 tools/gen_art.py    # 4bpp PNG tiles/font/sprites, images/palettes.bin, src/gen/assets.h
-python3 tools/gen_music.py  # music/{Title,Dive,Hunt}.vgm
-python3 tools/gen_sfx.py    # music/sfx.bin, src/gen/sfx_ids.h
+python3 tools/gen_rooms.py   # data/rooms.bin, data/room_solid.bin, src/gen/world_data.{h,c}
+python3 tools/gen_art.py     # 4bpp PNG tiles/font/sprites, images/palettes.bin, src/gen/assets.h
+python3 tools/gen_music.py   # music/fur/*.fur, music/{Title,Dive,Hunt}.vgm (musicgen + Furnace)
+python3 tools/gen_sfx.py     # music/sfx.bin, src/gen/sfx_ids.h
+python3 tools/make_gif.py    # docs/sonar_showcase.gif (640x480 @ 20 fps)
+python3 tools/make_manual.py --shots  # docs/manual/Sonar_RP6502_Manual_5x7.pdf
 ```
 
 ## License
