@@ -61,7 +61,7 @@ static bool seek_data_start(vgm_player_t *player)
 bool vgm_open(vgm_player_t *player, const char *path)
 {
     uint8_t header[0x80];
-    uint8_t mask = player->voice_mask ? player->voice_mask : 0x3Fu;
+    uint8_t mask = player->voice_mask ? player->voice_mask : 0x7Fu;
 
     memset(player, 0, sizeof(*player));
     player->fd = -1;
@@ -135,7 +135,7 @@ static bool parse_next_command(vgm_player_t *player, bool *track_ended)
             player->reached_end = true;
             return false;
         }
-        if (reg >= 0xB0u && reg <= 0xB5u) {
+        if (reg >= 0xB0u && reg <= 0xB6u) {
             uint8_t ch = (uint8_t)(reg - 0xB0u);
             if (!(player->voice_mask & (uint8_t)(1u << ch)))
                 value &= (uint8_t)~0x20u;

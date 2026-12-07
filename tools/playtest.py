@@ -113,6 +113,24 @@ run 2
 release tab
 run 8
 
+# 6b. Press P -> Quit Confirmation modal pauses dive (air frozen!), N cancels, P+Y quits
+poke (g_son + 27) 200
+poke (g_son + 28) 10
+press p
+run 2
+release p
+run 30
+# Air must remain completely frozen while quit dialog is open!
+peek (g_son + 27) 200
+peek (g_son + 28) 10
+shot "{out}/shot_quit.png"
+# Press N to resume dive -> air ticks again!
+press n
+run 2
+release n
+run 15
+peek (g_son + 27) 199
+
 # 7. Simulate banking 3 prizes & running out of air -> verify Finale & SAVE persistence
 poke (g_son + 18) 3
 poke (g_son + 27) 1
@@ -126,6 +144,23 @@ run 2
 release z
 run 20
 peek (g_save + 4) 3
+
+# 9. Start another dive, press P then Y -> confirm quit back to Title (g_state == 0)
+press z
+run 2
+release z
+run 35
+peek g_state 1
+press p
+run 2
+release p
+run 8
+peek g_state 3
+press y
+run 2
+release y
+run 10
+peek g_state 0
 """
         run_emu(script, save_file=sav, seed=42)
         assert sav.exists() and sav.stat().st_size > 0, "SAVE:sonar.dat was not persisted!"

@@ -1,371 +1,277 @@
 #!/usr/bin/env python3
-"""Generate looping OPL2 VGM music tracks for Sonar (RP6502).
+"""Generate rich 7-channel OPL2 music for RP6502 Sonar using `musicgen` + Furnace.
 
-Uses OPL2 channels 0-5 mapped to match Sonar's dynamic voice-masking bits:
-  ch 0 (bit 0x01): Lead synth
-  ch 1 (bit 0x02): Bass
-  ch 2 (bit 0x04): Harmony / Arp
-  ch 3 (bit 0x08): Atmospheric Pad
-  ch 4 (bit 0x10): Drums (Kick / Snare)
-  ch 5 (bit 0x20): Hats / Sonar tick
+Uses RPTracker's 256-patch OPL2 `gm_bank` and the procedural `musicgen`
+composer to author Furnace (`.fur`) modules on OPL2 channels 0..6
+(leaving channels 7..8 strictly untouched for in-game SFX), then exports
+looping VGM files via headless Furnace CLI:
 
-Channels 6, 7, 8 remain free for live echoes/clicks/bubbles and FM SFX.
+  music/Title.vgm  (style 9: silvergun — brooding deep-sea orchestral theme)
+  music/Dive.vgm   (style 6: techno    — hypnotic pulse, depth-masked)
+  music/Hunt.vgm   (style 8: dnb       — urgent breakbeat, proximity-masked)
 
-Writes:
-  music/Title.vgm  (D minor, 88 BPM, moody underwater synthwave)
-  music/Dive.vgm   (A minor, 96 BPM, hypnotic minimal underwater techno)
-  music/Hunt.vgm   (E minor, 150 BPM, tense urgent drum-and-bass)
+Usage:
+  python3 tools/gen_music.py                                  # rebuild all 3 tracks
+  python3 tools/gen_music.py --track title --style 9 --seed 4270
+  python3 tools/gen_music.py --list
 """
 
 from __future__ import annotations
 
+import argparse
+import dataclasses
+import re
 import struct
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VGM_RATE = 44100
-OPL_RATE = 49716.0
+TOOLS_DIR = Path(__file__).resolve().parent
+FUR_DIR = ROOT / "music" / "fur"
+VGM_DIR = ROOT / "music"
+FURNACE_BIN = "/Applications/Furnace.app/Contents/MacOS/furnace"
 
-MOD_OFF = [0x00, 0x01, 0x02, 0x08, 0x09, 0x0A, 0x10, 0x11, 0x12]
-CAR_OFF = [0x03, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x13, 0x14, 0x15]
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
 
-NOTE_MAP = {
-    "C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4,
-    "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8,
-    "A": 9, "A#": 10, "Bb": 10, "B": 11,
-}
+from musicgen import compose, tracks
+from musicgen.furwriter import write_fur
+from musicgen.instruments import load_bank
+
+ROLE_ORDER = ["lead", "arp", "bass", "pad", "kick", "snare", "hat"]
 
 
-def note_hz(name: str):
-    if not name or name in ("-", "."):
-        return None
-    if len(name) >= 3 and name[1] in ("#", "b"):
-        pc = NOTE_MAP[name[:2]]
-        octv = int(name[2:])
+def _trim_skip_intro(song) -> None:
+    """Keep only full-band order entries (all parts or all-but-one active) so
+    the game's dynamic OPL2 voice mask controls layering from bar 0."""
+    empty = max(p for (_, p) in song.patterns)
+    roles = list(compose.ROLE_TO_CHANNEL.values())
+    n_ord = len(song.orders[0])
+    active = [
+        sum(
+            1
+            for c in roles
+            if song.orders[c][k] != empty and bool(song.patterns[(c, song.orders[c][k])])
+        )
+        for k in range(n_ord)
+    ]
+    peak = max(active)
+    full = [k for k, a in enumerate(active) if a == peak]
+    if not full:
+        full = [k for k, a in enumerate(active) if a >= peak - 1]
+    if full:
+        a, b = full[0], full[-1] + 1
+        song.orders = [o[a:b] for o in song.orders]
+
+
+def _validate_fur(fur_path: Path) -> None:
+    result = subprocess.run(
+        [FURNACE_BIN, "-loglevel", "error", "-info", str(fur_path)],
+        capture_output=True, text=True, timeout=30,
+    )
+    text = result.stdout + result.stderr
+    real_errors = [
+        line for line in text.splitlines()
+        if "ERROR" in line and "could not bind text domain" not in line
+    ]
+    if real_errors or "SONG INFORMATION" not in text:
+        raise RuntimeError(f"Furnace validation failed for {fur_path.name}:\n{text}")
+
+
+def _export_vgm(fur_path: Path, vgm_path: Path) -> None:
+    if not Path(FURNACE_BIN).exists():
+        raise FileNotFoundError(f"Furnace binary not found at {FURNACE_BIN}")
+    vgm_path.parent.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(
+        [FURNACE_BIN, "-loglevel", "error", "-subsong", "0", "-loops", "1",
+         "-vgmout", str(vgm_path), str(fur_path)],
+        capture_output=True, text=True, timeout=60,
+    )
+    text = result.stdout + result.stderr
+    real_errors = [
+        line for line in text.splitlines()
+        if "ERROR" in line and "could not bind text domain" not in line
+    ]
+    if real_errors or not vgm_path.exists() or vgm_path.stat().st_size == 0:
+        raise RuntimeError(f"Furnace VGM export failed for {fur_path.name}:\n{text}")
+
+
+def _audit_vgm(vgm_path: Path) -> dict:
+    """Verify VGM header, loop tag, OPL2 channel hygiene (ch 0..6 only), and duration."""
+    data = vgm_path.read_bytes()
+    if len(data) < 0x40 or data[:4] != b"Vgm ":
+        raise ValueError(f"{vgm_path}: invalid VGM header")
+
+    total_samples = struct.unpack_from("<I", data, 0x18)[0]
+    loop_rel = struct.unpack_from("<I", data, 0x1C)[0]
+    loop_samples = struct.unpack_from("<I", data, 0x20)[0]
+    data_rel = struct.unpack_from("<I", data, 0x34)[0]
+    pos = 0x40 if data_rel == 0 else (0x34 + data_rel)
+
+    ch_keyons = [0] * 9
+    opl_writes = 0
+    unknown_cmds = set()
+
+    while pos < len(data):
+        cmd = data[pos]
+        pos += 1
+        if 0x70 <= cmd <= 0x7F:
+            continue
+        elif cmd == 0x5A:
+            reg, val = data[pos], data[pos + 1]
+            pos += 2
+            opl_writes += 1
+            if 0xB0 <= reg <= 0xB8 and (val & 0x20):
+                ch_keyons[reg - 0xB0] += 1
+        elif cmd == 0x61:
+            pos += 2
+        elif cmd in (0x62, 0x63):
+            pass
+        elif cmd == 0x66:
+            break
+        elif cmd == 0x67:
+            sz = struct.unpack_from("<I", data, pos + 2)[0]
+            pos += 6 + sz
+        elif cmd in (0x4F, 0x50):
+            pos += 1
+        elif cmd in (0x51, 0x52, 0x53, 0x54, 0x55, 0x58, 0x59):
+            pos += 2
+        elif cmd == 0xE0:
+            pos += 4
+        else:
+            unknown_cmds.add(cmd)
+
+    if ch_keyons[7] or ch_keyons[8]:
+        raise RuntimeError(f"{vgm_path}: music keyed on SFX channels 7/8: {ch_keyons}")
+    if unknown_cmds:
+        raise RuntimeError(f"{vgm_path}: unsupported VGM opcodes: {sorted(hex(c) for c in unknown_cmds)}")
+    if sum(ch_keyons[:7]) == 0:
+        raise RuntimeError(f"{vgm_path}: no OPL2 key-on events found!")
+
+    return {
+        "bytes": len(data),
+        "seconds": total_samples / 44100.0,
+        "loop_seconds": loop_samples / 44100.0 if loop_rel else 0.0,
+        "has_loop": loop_rel != 0,
+        "opl_writes": opl_writes,
+        "ch_keyons": ch_keyons[:7],
+    }
+
+
+def generate_track(spec: tracks.TrackSpec, bank, *,
+                   seed: int | None = None,
+                   style: int | None = None,
+                   bpm: float | None = None,
+                   prog: tuple | None = None,
+                   vol_overrides: dict | None = None,
+                   patch_overrides: dict | None = None) -> None:
+    use_seed = spec.default_seed if seed is None else seed
+    use_style = spec.default_style if style is None else style
+    use_prog = spec.default_prog if prog is None else prog
+    use_vol = dict(spec.default_vol or {})
+    if vol_overrides:
+        use_vol.update(vol_overrides)
+    use_patch = dict(spec.default_patch or {})
+    if patch_overrides:
+        use_patch.update(patch_overrides)
+    mood = dataclasses.replace(spec.mood, bpm=bpm) if bpm else spec.mood
+
+    song, ins = compose.generate_track(
+        name=f"Sonar - {spec.resource} ({spec.description})",
+        mood=mood,
+        seed=use_seed,
+        bank=bank,
+        vol_overrides=use_vol or None,
+        patch_overrides=use_patch or None,
+        style=use_style,
+        prog_override=use_prog,
+    )
+    if spec.skip_intro:
+        _trim_skip_intro(song)
+    compose.check_patches(song)
+
+    FUR_DIR.mkdir(parents=True, exist_ok=True)
+    fur_path = FUR_DIR / f"{spec.resource}.fur"
+    vgm_path = VGM_DIR / f"{spec.resource}.vgm"
+    write_fur(str(fur_path), song)
+    _validate_fur(fur_path)
+    _export_vgm(fur_path, vgm_path)
+    info = _audit_vgm(vgm_path)
+
+    patches = ",".join(f"{ins[r]:02X}" for r in ROLE_ORDER)
+    print(
+        f"  {spec.resource:5s}  style={use_style:2d} ({compose.STYLE_NAMES[use_style]:9s})  "
+        f"seed={use_seed:5d}  patches=[{patches}]  "
+        f"{info['bytes']:6d} B  {info['seconds']:5.1f}s  loop={info['has_loop']}  "
+        f"keyons={info['ch_keyons']}"
+    )
+
+
+def _parse_vol(s: str) -> dict:
+    parts = [int(x) for x in s.split(",")]
+    if len(parts) != len(ROLE_ORDER):
+        raise ValueError(f"--vol needs {len(ROLE_ORDER)} comma-separated ints")
+    return dict(zip(ROLE_ORDER, parts))
+
+
+def _parse_patch(s: str) -> dict:
+    parts = [int(x, 16) for x in s.split(",")]
+    if len(parts) != len(ROLE_ORDER):
+        raise ValueError(f"--patch needs {len(ROLE_ORDER)} comma-separated hex bytes")
+    return dict(zip(ROLE_ORDER, parts))
+
+
+def _fuse_negative_values(argv: list[str]) -> list[str]:
+    fused = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in ("--vol", "--patch") and i + 1 < len(argv) and re.match(r"^-\d", argv[i + 1]):
+            fused.append(f"{tok}={argv[i + 1]}")
+            i += 2
+            continue
+        fused.append(tok)
+        i += 1
+    return fused
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--track", default="all", help="title, dive, hunt, or all (default: all)")
+    parser.add_argument("--seed", type=int, help="RNG seed override (single track)")
+    parser.add_argument("--style", type=int, help="style index override (0..14)")
+    parser.add_argument("--bpm", type=float, help="tempo override")
+    parser.add_argument("--prog", help="A,B progression indices (styles 9+)")
+    parser.add_argument("--vol", help="7 comma-separated volume offsets (lead,arp,bass,pad,kick,snare,hat)")
+    parser.add_argument("--patch", help="7 comma-separated hex patch IDs")
+    parser.add_argument("--list", action="store_true", help="list tracks and exit")
+    args = parser.parse_args(_fuse_negative_values(sys.argv[1:]))
+
+    if args.list:
+        for spec in tracks.TRACKS:
+            print(f"{spec.resource:6s}  style={spec.default_style:2d} ({compose.STYLE_NAMES[spec.default_style]})  "
+                  f"seed={spec.default_seed}  {spec.description}")
+        return 0
+
+    bank = load_bank()
+    prog = tuple(int(x) for x in args.prog.split(",")) if args.prog else None
+    vol = _parse_vol(args.vol) if args.vol else None
+    patch = _parse_patch(args.patch) if args.patch else None
+
+    print("Generating RP6502 Sonar OPL2 soundtrack (musicgen + RPTracker gm_bank + Furnace):")
+    if args.track.lower() == "all":
+        for spec in tracks.TRACKS:
+            generate_track(spec, bank)
     else:
-        pc = NOTE_MAP[name[0]]
-        octv = int(name[1:])
-    midi = (octv + 1) * 12 + pc
-    return 440.0 * (2.0 ** ((midi - 69) / 12.0))
-
-
-def fnum_block(hz: float):
-    for block in range(8):
-        f = round(hz * (2 ** (20 - block)) / OPL_RATE)
-        if 0 < f <= 1023:
-            return f, block
-    return 1023, 7
-
-
-class VgmBuilder:
-    def __init__(self):
-        self.data = bytearray()
-        self.total_samples = 0
-        self.loop_pos = None
-        self.loop_samples = 0
-        self.w(0x01, 0x20)  # enable OPL2 waveform select
-
-    def w(self, reg: int, val: int):
-        self.data += bytes([0x5A, reg & 0xFF, val & 0xFF])
-
-    def mark_loop(self):
-        self.loop_pos = len(self.data)
-        self.loop_samples = self.total_samples
-
-    def wait_samples(self, n: int):
-        self.total_samples += n
-        while n > 0:
-            if n == 735:
-                self.data.append(0x62)
-                n = 0
-            elif n == 882:
-                self.data.append(0x63)
-                n = 0
-            else:
-                step = min(n, 0xFFFF)
-                self.data += bytes([0x61]) + struct.pack("<H", step)
-                n -= step
-
-    def patch(
-        self, ch: int,
-        mod_mult=1, mod_tl=20, mod_ar=15, mod_dr=6, mod_sl=4, mod_rr=6, mod_wave=0,
-        car_mult=1, car_tl=12, car_ar=15, car_dr=5, car_sl=3, car_rr=6, car_wave=0,
-        feedback=2, conn=0, sustain=1,
-    ):
-        m, c = MOD_OFF[ch], CAR_OFF[ch]
-        self.w(0x20 + m, (sustain << 5) | (mod_mult & 0x0F))
-        self.w(0x20 + c, (sustain << 5) | (car_mult & 0x0F))
-        self.w(0x40 + m, mod_tl & 0x3F)
-        self.w(0x40 + c, car_tl & 0x3F)
-        self.w(0x60 + m, ((mod_ar & 0xF) << 4) | (mod_dr & 0xF))
-        self.w(0x60 + c, ((car_ar & 0xF) << 4) | (car_dr & 0xF))
-        self.w(0x80 + m, ((mod_sl & 0xF) << 4) | (mod_rr & 0xF))
-        self.w(0x80 + c, ((car_sl & 0xF) << 4) | (car_rr & 0xF))
-        self.w(0xE0 + m, mod_wave & 3)
-        self.w(0xE0 + c, car_wave & 3)
-        self.w(0xC0 + ch, ((feedback & 7) << 1) | (conn & 1))
-
-    def key_on(self, ch: int, hz: float):
-        f, b = fnum_block(hz)
-        self.w(0xB0 + ch, 0)
-        self.w(0xA0 + ch, f & 0xFF)
-        self.w(0xB0 + ch, 0x20 | (b << 2) | (f >> 8))
-
-    def key_off(self, ch: int):
-        self.w(0xB0 + ch, 0)
-
-    def drum(self, ch: int, kind: str):
-        if kind == "K":
-            self.patch(
-                ch, mod_mult=1, mod_tl=12, mod_ar=15, mod_dr=12, mod_sl=8, mod_rr=10,
-                car_mult=1, car_tl=9, car_ar=15, car_dr=10, car_sl=12, car_rr=10,
-                feedback=4, sustain=0,
-            )
-            self.key_on(ch, 64.0)
-        elif kind == "S":
-            self.patch(
-                ch, mod_mult=5, mod_tl=6, mod_ar=15, mod_dr=11, mod_sl=10, mod_rr=10,
-                car_mult=3, car_tl=12, car_ar=15, car_dr=11, car_sl=12, car_rr=10,
-                feedback=7, mod_wave=1, sustain=0,
-            )
-            self.key_on(ch, 230.0)
-
-    def hat(self, ch: int, kind: str):
-        if kind == "H":
-            self.patch(
-                ch, mod_mult=7, mod_tl=10, mod_ar=15, mod_dr=14, mod_sl=14, mod_rr=12,
-                car_mult=6, car_tl=20, car_ar=15, car_dr=14, car_sl=14, car_rr=12,
-                feedback=7, mod_wave=2, sustain=0,
-            )
-            self.key_on(ch, 940.0)
-        elif kind == "O":
-            self.patch(
-                ch, mod_mult=7, mod_tl=10, mod_ar=15, mod_dr=10, mod_sl=11, mod_rr=9,
-                car_mult=6, car_tl=20, car_ar=15, car_dr=9, car_sl=10, car_rr=8,
-                feedback=7, mod_wave=2, sustain=0,
-            )
-            self.key_on(ch, 880.0)
-
-    def build_vgm(self) -> bytes:
-        self.data.append(0x66)
-        hdr = bytearray(0x80)
-        hdr[0:4] = b"Vgm "
-        struct.pack_into("<I", hdr, 0x04, 0x80 + len(self.data) - 4)
-        struct.pack_into("<I", hdr, 0x08, 0x00000151)
-        struct.pack_into("<I", hdr, 0x18, self.total_samples)
-        if self.loop_pos is not None:
-            struct.pack_into("<I", hdr, 0x1C, 0x80 + self.loop_pos - 0x1C)
-            struct.pack_into("<I", hdr, 0x20, self.total_samples - self.loop_samples)
-        struct.pack_into("<I", hdr, 0x24, 60)
-        struct.pack_into("<I", hdr, 0x34, 0x80 - 0x34)
-        struct.pack_into("<I", hdr, 0x50, 3579545)  # YM3812 clock
-        return bytes(hdr) + bytes(self.data)
-
-
-def s16(text: str) -> list[str]:
-    toks = text.split()
-    assert len(toks) == 16, f"Expected 16 steps, got {len(toks)}: {text}"
-    return toks
-
-
-def render_song(bpm: float, patches: dict[int, dict], patterns: list[dict]) -> bytes:
-    v = VgmBuilder()
-    for ch, p in patches.items():
-        v.patch(ch, **p)
-    v.mark_loop()
-    step_samples = round(VGM_RATE * 60.0 / bpm / 4.0)
-    for pat in patterns:
-        for i in range(16):
-            for ch, key in ((0, "lead"), (1, "bass"), (2, "harm"), (3, "pad")):
-                if key in pat:
-                    n = pat[key][i]
-                    if n == ".":
-                        v.key_off(ch)
-                    elif n != "-":
-                        hz = note_hz(n)
-                        if hz:
-                            v.key_on(ch, hz)
-            if "drums" in pat:
-                d = pat["drums"][i]
-                if d in ("K", "S"):
-                    v.drum(4, d)
-            if "hats" in pat:
-                h = pat["hats"][i]
-                if h in ("H", "O"):
-                    v.hat(5, h)
-            v.wait_samples(step_samples)
-    return v.build_vgm()
-
-
-def build_title() -> bytes:
-    """D minor atmospheric deep-sea synthwave (88 BPM)."""
-    patches = {
-        0: dict(mod_mult=2, mod_tl=22, mod_ar=11, mod_dr=5, mod_sl=3, mod_rr=5,
-                car_mult=1, car_tl=12, car_ar=11, car_dr=4, car_sl=3, car_rr=5, feedback=2),
-        1: dict(mod_mult=1, mod_tl=18, mod_ar=15, mod_dr=7, mod_sl=5, mod_rr=6,
-                car_mult=1, car_tl=10, car_ar=15, car_dr=6, car_sl=4, car_rr=6, feedback=2, car_wave=1),
-        2: dict(mod_mult=3, mod_tl=26, mod_ar=14, mod_dr=8, mod_sl=6, mod_rr=7,
-                car_mult=1, car_tl=18, car_ar=14, car_dr=8, car_sl=6, car_rr=7, feedback=1, sustain=0),
-        3: dict(mod_mult=1, mod_tl=32, mod_ar=7, mod_dr=3, mod_sl=2, mod_rr=3,
-                car_mult=1, car_tl=20, car_ar=7, car_dr=3, car_sl=2, car_rr=3, feedback=0),
-    }
-    bars = [
-        dict(
-            lead=s16("D5 - - - - - F5 - A5 - - - G5 - F5 ."),
-            bass=s16("D2 - - - D2 - A1 - D2 - - - D2 - C2 -"),
-            harm=s16("D4 A4 F4 A4 D4 A4 F4 A4 D4 A4 F4 A4 C4 A4 F4 A4"),
-            pad =s16("D3 - - - - - - - - - - - - - - -"),
-            drums=s16("K - - - - - - - S - - - - - K -"),
-            hats=s16("- - H - - - H - - - H - - - O -"),
-        ),
-        dict(
-            lead=s16("E5 - - - - - C5 - A4 - - - - - - ."),
-            bass=s16("Bb1 - - - Bb1 - F2 - C2 - - - C2 - G2 -"),
-            harm=s16("Bb3 F4 D4 F4 Bb3 F4 D4 F4 C4 G4 E4 G4 C4 G4 E4 G4"),
-            pad =s16("Bb2 - - - - - - - C3 - - - - - - -"),
-            drums=s16("K - - - - - - - S - - - K - - -"),
-            hats=s16("- - H - - - H - - - H - - - H -"),
-        ),
-        dict(
-            lead=s16("F5 - - - E5 - D5 - A5 - - - G5 - E5 ."),
-            bass=s16("D2 - - - D2 - A1 - G1 - - - G1 - D2 -"),
-            harm=s16("D4 A4 F4 A4 D4 A4 F4 A4 G3 D4 Bb3 D4 G3 D4 Bb3 D4"),
-            pad =s16("D3 - - - - - - - G2 - - - - - - -"),
-            drums=s16("K - - - - - - - S - - - - - K -"),
-            hats=s16("- - H - - - H - - - H - - - O -"),
-        ),
-        dict(
-            lead=s16("D5 - - - C5 - Bb4 - A4 - - - - - - ."),
-            bass=s16("A1 - - - E2 - - - A1 - - - G1 - E1 -"),
-            harm=s16("A3 E4 C#4 E4 A3 E4 C#4 E4 A3 E4 C#4 E4 G3 E4 C#4 A3"),
-            pad =s16("A2 - - - - - - - A2 - - - - - - -"),
-            drums=s16("K - - - - - - - S - - - - - S -"),
-            hats=s16("- - H - - - H - - - H - H - H -"),
-        ),
-    ]
-    return render_song(88.0, patches, bars)
-
-
-def build_dive() -> bytes:
-    """A minor hypnotic underwater minimal techno (96 BPM).
-    Designed for dynamic voice masking:
-      Shallows (0x22): ch 1 (bass) + ch 5 (hats)
-      Mid      (0x3A): + ch 3 (pad) + ch 4 (drums)
-      Abyss    (0x3F): + ch 0 (lead) + ch 2 (harm)
-    """
-    patches = {
-        0: dict(mod_mult=2, mod_tl=24, mod_ar=12, mod_dr=7, mod_sl=5, mod_rr=6,
-                car_mult=1, car_tl=14, car_ar=12, car_dr=6, car_sl=4, car_rr=6, feedback=1, sustain=0),
-        1: dict(mod_mult=1, mod_tl=16, mod_ar=15, mod_dr=9, mod_sl=7, mod_rr=8,
-                car_mult=1, car_tl=10, car_ar=15, car_dr=8, car_sl=6, car_rr=8, feedback=2, sustain=0),
-        2: dict(mod_mult=4, mod_tl=28, mod_ar=15, mod_dr=10, mod_sl=8, mod_rr=8,
-                car_mult=2, car_tl=20, car_ar=15, car_dr=9, car_sl=7, car_rr=8, feedback=0, sustain=0),
-        3: dict(mod_mult=1, mod_tl=34, mod_ar=6, mod_dr=2, mod_sl=2, mod_rr=3,
-                car_mult=1, car_tl=21, car_ar=6, car_dr=2, car_sl=2, car_rr=3, feedback=0),
-    }
-    bars = [
-        dict(
-            lead=s16("E5 - - - - - C5 - B4 - - - - - A4 ."),
-            bass=s16("A1 - - A1 - - A2 - A1 - - A1 - G1 - -"),
-            harm=s16("A3 - E4 - C4 - E4 - A3 - E4 - C4 - G4 -"),
-            pad =s16("A2 - - - - - - - - - - - - - - -"),
-            drums=s16("K - - - - - - - K - - - S - - -"),
-            hats=s16("- - H - - - H - - - H - - - H -"),
-        ),
-        dict(
-            lead=s16("- - - - G4 - A4 - C5 - - - B4 - - ."),
-            bass=s16("A1 - - A1 - - E2 - F1 - - F1 - - C2 -"),
-            harm=s16("A3 - E4 - C4 - E4 - F3 - C4 - A3 - C4 -"),
-            pad =s16("A2 - - - - - - - F2 - - - - - - -"),
-            drums=s16("K - - - - - - - K - - - S - - -"),
-            hats=s16("- - H - - - H - - - H - - - O -"),
-        ),
-        dict(
-            lead=s16("D5 - - - C5 - - - B4 - - - G4 - - ."),
-            bass=s16("D2 - - D2 - - A1 - E2 - - E2 - - B1 -"),
-            harm=s16("D4 - A4 - F4 - A4 - E4 - B4 - G4 - B4 -"),
-            pad =s16("D3 - - - - - - - E3 - - - - - - -"),
-            drums=s16("K - - - - - - - K - - - S - - -"),
-            hats=s16("- - H - - - H - - - H - - - H -"),
-        ),
-        dict(
-            lead=s16("A4 - - - - - B4 - C5 - - - E5 - - ."),
-            bass=s16("F1 - - F1 - - G1 - A1 - - A1 - E1 - -"),
-            harm=s16("F3 - C4 - G3 - D4 - A3 - E4 - C4 - B3 -"),
-            pad =s16("F2 - - - G2 - - - A2 - - - - - - -"),
-            drums=s16("K - - - - - - K - - - - S - K -"),
-            hats=s16("- - H - - - H - - - H - H - H -"),
-        ),
-    ]
-    return render_song(96.0, patches, bars)
-
-
-def build_hunt() -> bytes:
-    """E minor urgent drum-and-bass chase (150 BPM).
-    Designed for dynamic voice masking:
-      Far   (0x32): ch 1 (bass) + ch 4 (drums) + ch 5 (hats)
-      Mid   (0x36): + ch 2 (harm)
-      Close (0x3F): + ch 0 (lead) + ch 3 (pad)
-    """
-    patches = {
-        0: dict(mod_mult=3, mod_tl=12, mod_ar=15, mod_dr=8, mod_sl=3, mod_rr=8,
-                car_mult=1, car_tl=9, car_ar=15, car_dr=6, car_sl=2, car_rr=8, feedback=5, car_wave=1),
-        1: dict(mod_mult=1, mod_tl=10, mod_ar=15, mod_dr=10, mod_sl=6, mod_rr=9,
-                car_mult=1, car_tl=7, car_ar=15, car_dr=8, car_sl=5, car_rr=9, feedback=4, car_wave=1),
-        2: dict(mod_mult=2, mod_tl=18, mod_ar=15, mod_dr=10, mod_sl=7, mod_rr=9,
-                car_mult=1, car_tl=14, car_ar=15, car_dr=9, car_sl=7, car_rr=9, feedback=3, sustain=0),
-        3: dict(mod_mult=1, mod_tl=24, mod_ar=13, mod_dr=4, mod_sl=3, mod_rr=5,
-                car_mult=1, car_tl=18, car_ar=13, car_dr=4, car_sl=3, car_rr=5, feedback=2),
-    }
-    bars = [
-        dict(
-            lead=s16("E5 - G5 - F#5 - E5 - B4 - E5 - G5 - F#5 -"),
-            bass=s16("E2 E2 - E2 E1 - E2 - E2 E2 - E2 G2 - F#2 -"),
-            harm=s16("E4 B4 G4 B4 E4 B4 F#4 B4 E4 B4 G4 B4 D4 A4 F#4 A4"),
-            pad =s16("E3 - - - - - - - - - - - - - - -"),
-            drums=s16("K - - - S - - - - - K - S - - -"),
-            hats=s16("H - H H - H H - H - H H - H O -"),
-        ),
-        dict(
-            lead=s16("G5 - - F#5 E5 - D5 - C5 - D5 - E5 - B4 -"),
-            bass=s16("C2 C2 - C2 C2 - B1 - D2 D2 - D2 B1 - E2 -"),
-            harm=s16("C4 G4 E4 G4 C4 G4 E4 G4 D4 A4 F#4 A4 B3 F#4 D4 F#4"),
-            pad =s16("C3 - - - - - - - D3 - - - B2 - - -"),
-            drums=s16("K - - - S - - K - - K - S - S -"),
-            hats=s16("H - H H - H H - H - H H - H H H"),
-        ),
-        dict(
-            lead=s16("E5 - F5 - E5 - B4 - C5 - B4 - A4 - G4 -"),
-            bass=s16("E2 E2 - F2 E2 - E1 - C2 C2 - B1 A1 - G1 -"),
-            harm=s16("E4 B4 F4 B4 E4 B4 G4 B4 C4 G4 E4 G4 A3 E4 C4 E4"),
-            pad =s16("E3 - - - F3 - - - C3 - - - A2 - - -"),
-            drums=s16("K - - - S - - - - - K - S - - K"),
-            hats=s16("H - H H - H H - H - H H - H O -"),
-        ),
-        dict(
-            lead=s16("B4 - - - E5 - F#5 - G5 - F#5 - D#5 - B4 -"),
-            bass=s16("B1 B1 - B1 B1 - A1 - B1 B1 - B1 D#2 - B1 -"),
-            harm=s16("B3 F#4 D#4 F#4 B3 F#4 D#4 F#4 B3 F#4 D#4 F#4 B4 F#4 D#4 B3"),
-            pad =s16("B2 - - - - - - - B2 - - - - - - -"),
-            drums=s16("K - - - S - - K - K K - S S - S"),
-            hats=s16("H H H - H H H - H H H - H H O -"),
-        ),
-    ]
-    return render_song(150.0, patches, bars)
-
-
-def main():
-    out = ROOT / "music"
-    out.mkdir(exist_ok=True)
-    tracks = {
-        "Title.vgm": build_title(),
-        "Dive.vgm": build_dive(),
-        "Hunt.vgm": build_hunt(),
-    }
-    for name, data in tracks.items():
-        (out / name).write_bytes(data)
-        print(f"gen_music: music/{name} ({len(data)} bytes)")
+        spec = tracks.resolve(args.track)
+        generate_track(
+            spec, bank,
+            seed=args.seed, style=args.style, bpm=args.bpm,
+            prog=prog, vol_overrides=vol, patch_overrides=patch,
+        )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

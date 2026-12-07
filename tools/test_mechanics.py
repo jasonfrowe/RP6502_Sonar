@@ -124,11 +124,14 @@ run 35
 press down
 run 24
 release down
-# Set air=100, airc=5 and run 10 frames -> air should drop to 99
+# Verify 5-minute air rate (AIR_STEP = 72 frames/unit -> 250*72/60 = 300s = 5:00)
 poke (g_son + 27) 100
-poke (g_son + 28) 5
-run 10
+poke (g_son + 28) 72
+run 71
+peek (g_son + 27) 100
+run 1
 peek (g_son + 27) 99
+peek (g_son + 28) 72
 # Give 39 banked + 1 held, swim up to surface -> air refills to 250, back becomes 40, held becomes 0!
 poke (g_son + 17) 1
 poke (g_son + 18) 39

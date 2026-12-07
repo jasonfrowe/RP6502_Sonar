@@ -32,6 +32,8 @@ static const struct {
     {HID_KEY_TAB,         IN_CHART},
     {HID_KEY_M,           IN_CHART},
     {HID_KEY_P,           IN_RESET},
+    {HID_KEY_Y,           IN_YES},
+    {HID_KEY_N,           IN_NO},
 };
 
 static const struct {

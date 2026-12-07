@@ -22,11 +22,13 @@ typedef enum {
     ST_TITLE = 0,
     ST_PLAY,
     ST_CHART,
+    ST_QUIT_CONFIRM,
     ST_OVER_DELAY,
     ST_FINALE
 } game_state_t;
 
 static game_state_t g_state;
+static game_state_t quit_return_state;
 static uint8_t frame_cnt;
 static uint8_t end_reason;
 static uint8_t over_timer;
@@ -152,7 +154,7 @@ static void draw_game_hud(void)
 
     /* Row 28: Contextual status ticker */
     ui_clear_row(28);
-    const char *line = "Z:PING  X:DECOY  TAB:CHART  P:TITLE";
+    const char *line = "Z:PING  X:DECOY  TAB:CHART  P:QUIT";
     if (ticker_timer > 0u && ticker_msg)
         line = ticker_msg;
     else if (g_son.filling)
@@ -239,7 +241,7 @@ static void enter_title(void)
 
     ui_center(28, "RP6502 EDITION - JASON ROWE 2026");
 
-    music_set_mask(0x3Fu);
+    music_set_mask(0x7Fu);
     music_play(MUS_TITLE);
 }
 
@@ -383,7 +385,7 @@ static void update_title(void)
         hud_dirty = true;
         draw_game_hud();
 
-        music_set_mask(0x22u);
+        music_set_mask(0x54u); /* Shallows: bass + kick + hat */
         music_play(MUS_DIVE);
     }
 }
@@ -462,6 +464,8 @@ static void enter_chart(void)
     ui_center(27, foot);
 }
 
+static void enter_quit_confirm(game_state_t from);
+
 static void update_chart(void)
 {
     /* Blink current sector tile */
@@ -479,7 +483,7 @@ static void update_chart(void)
         hud_dirty = true;
         draw_game_hud();
     } else if (in_pressed & IN_RESET) {
-        enter_title();
+        enter_quit_confirm(ST_CHART);
     }
 }
 
@@ -498,13 +502,14 @@ static void update_music_director(void)
         hunt_linger--;
     }
 
+    /* 7-channel OPL2 voice masks (bit0=lead, 1=arp, 2=bass, 3=pad, 4=kick, 5=snare, 6=hat) */
     if (hunt_linger > 0u) {
         uint8_t d = hunter_dist_to_sub(NULL, NULL);
-        uint8_t mask = (d < 16u) ? 0x3Fu : ((d < 32u) ? 0x36u : 0x32u);
+        uint8_t mask = (d < 16u) ? 0x7Fu : ((d < 32u) ? 0x76u : 0x74u);
         music_set_mask(mask);
         music_play(MUS_HUNT);
     } else {
-        uint8_t mask = (g_son.sy <= 2u) ? 0x22u : ((g_son.sy <= 5u) ? 0x3Au : 0x3Fu);
+        uint8_t mask = (g_son.sy <= 2u) ? 0x54u : ((g_son.sy <= 5u) ? 0x7Cu : 0x7Fu);
         music_set_mask(mask);
         music_play(MUS_DIVE);
     }
@@ -702,10 +707,59 @@ static void render_game_sprites(bool caught_flash)
         spr_hide((uint8_t)(SPR_RING_BASE + k));
 }
 
+static void enter_quit_confirm(game_state_t from)
+{
+    sfx_player(SFX_MENU_TICK, 5u);
+    quit_return_state = from;
+    g_state = ST_QUIT_CONFIRM;
+
+    if (from == ST_CHART) {
+        hud_bg_init_game();
+        ui_clear();
+        cave_mark_all();
+        draw_game_hud();
+        render_game_sprites(false);
+    }
+
+    hud_bg_init_quit();
+    for (uint8_t r = 10u; r < 20u; r++)
+        ui_clear_row(r);
+
+    ui_center(11, "ABORT DIVE?");
+    ui_center(14, g_son.held ? "UNBANKED PRIZES WILL BE LOST!"
+                             : "CURRENT DIVE PROGRESS WILL END");
+    ui_center(16, "Y / Z / A : QUIT TO TITLE");
+    ui_center(18, "N / X / P : RESUME DIVE  ");
+    video_set_mode(VID_QUIT);
+}
+
+static void update_quit_confirm(void)
+{
+    if (in_pressed & (IN_PING | IN_YES)) {
+        sfx_player(SFX_MENU_TICK, 5u);
+        enter_title();
+    } else if (in_pressed & (IN_DECOY | IN_RESET | IN_NO | IN_CHART)) {
+        sfx_player(SFX_MENU_TICK, 4u);
+        if (quit_return_state == ST_CHART) {
+            enter_chart();
+        } else {
+            g_state = ST_PLAY;
+            hud_bg_init_game();
+            for (uint8_t r = 10u; r < 20u; r++)
+                ui_clear_row(r);
+            video_set_mode(VID_GAME);
+            cave_mark_all();
+            hud_dirty = true;
+            draw_game_hud();
+            render_game_sprites(false);
+        }
+    }
+}
+
 static void update_play(void)
 {
     if (in_pressed & IN_RESET) {
-        enter_title();
+        enter_quit_confirm(ST_PLAY);
         return;
     }
     if (in_pressed & IN_CHART) {
@@ -802,7 +856,7 @@ static void enter_finale(void)
         video_set_ui_band_pal(0, PAL_TXT_GREEN);
         ui_center(5, "ALL 40 PRIZES ARE HOME!");
         ui_center(9, "THE CAVES ARE QUIET AGAIN");
-        music_set_mask(0x3Fu);
+        music_set_mask(0x7Fu);
         music_play(MUS_TITLE);
     } else {
         video_set_ui_band_pal(0, PAL_TXT_RED);
@@ -895,6 +949,10 @@ int main(void)
 
         case ST_CHART:
             update_chart();
+            break;
+
+        case ST_QUIT_CONFIRM:
+            update_quit_confirm();
             break;
 
         case ST_OVER_DELAY:

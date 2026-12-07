@@ -97,7 +97,8 @@ void video_set_cave_depth(uint8_t row_depth)
 void video_set_mode(vid_mode_t mode)
 {
     xreg_vga_canvas(CANVAS_320X240);
-    spr_hide_all();
+    if (mode != VID_QUIT)
+        spr_hide_all();
 
     if (mode == VID_TITLE) {
         write_m2_cfg(&cave_cfg, XRAM_CAVE_CFG, 0, FULL_ROWS,
@@ -140,6 +141,31 @@ void video_set_mode(vid_mode_t mode)
         reg_m2(UI_BAND_ADDR(0), 2,   0,  32);
         reg_m2(UI_BAND_ADDR(1), 2,  32, 208);
         reg_m2(UI_BAND_ADDR(2), 2, 208, 240);
+    } else if (mode == VID_QUIT) {
+        write_m2_cfg(&cave_cfg, XRAM_CAVE_CFG, PLAY_Y0, CAVE_ROWS,
+                     XRAM_MAP_CAVE, cur_depth_pal, XRAM_TILES_CAVE);
+        /* Plane 0: top HUD + upper cave + riveted quit panel (y=80..160) + lower cave + bottom HUD */
+        reg_m2(XRAM_HUD_BG_CFG, 0,   0,  24);
+        reg_m2(XRAM_CAVE_CFG,   0,  24,  80);
+        reg_m2(XRAM_HUD_BG_CFG, 0,  80, 160);
+        reg_m2(XRAM_CAVE_CFG,   0, 160, 208);
+        reg_m2(XRAM_HUD_BG_CFG, 0, 208, 240);
+        /* Plane 1: frozen gameplay sprites clipped strictly outside the modal box */
+        xreg_vga_mode5(MODE5_CUSTOM, XRAM_SPR, SPR_TOTAL_COUNT, 1,  24,  80);
+        xreg_vga_mode5(MODE5_CUSTOM, XRAM_SPR, SPR_TOTAL_COUNT, 1, 160, 208);
+        /* Plane 2: top HUD + multi-color modal text + bottom HUD (6 bands = UI_BAND_COUNT) */
+        video_set_ui_band_pal(0, PAL_HUD);
+        video_set_ui_band_pal(1, PAL_TXT_RED);   /* rows 10..12: ABORT DIVE? */
+        video_set_ui_band_pal(2, PAL_TXT_GOLD);  /* rows 13..15: warning text */
+        video_set_ui_band_pal(3, PAL_TXT_WHITE); /* rows 16..17: confirm quit */
+        video_set_ui_band_pal(4, PAL_TXT_GREEN); /* rows 18..19: resume dive */
+        video_set_ui_band_pal(5, PAL_HUD);
+        reg_m2(UI_BAND_ADDR(0), 2,   0,  24);
+        reg_m2(UI_BAND_ADDR(1), 2,  80, 104);
+        reg_m2(UI_BAND_ADDR(2), 2, 104, 128);
+        reg_m2(UI_BAND_ADDR(3), 2, 128, 144);
+        reg_m2(UI_BAND_ADDR(4), 2, 144, 160);
+        reg_m2(UI_BAND_ADDR(5), 2, 208, 240);
     } else if (mode == VID_FINALE) {
         write_m2_cfg(&cave_cfg, XRAM_CAVE_CFG, 0, FULL_ROWS,
                      XRAM_MAP_CAVE, PAL_CAVE_SHALLOW, XRAM_TILES_CAVE);
@@ -487,6 +513,35 @@ void hud_bg_init_chart(void)
     memset(&row_buf[1], UI_BOT_RIM, MAP_COLS - 2);
     row_buf[MAP_COLS - 1] = UI_CORNER_BR;
     write_hud_bg_row(29, row_buf);
+}
+
+void hud_bg_init_quit(void)
+{
+    /* Riveted submarine abort dialog across rows 10..19 (y=80..160), leaving HUD rows intact */
+    row_buf[0] = UI_CORNER_TL;
+    memset(&row_buf[1], UI_TOP_RIM, MAP_COLS - 2);
+    row_buf[MAP_COLS - 1] = UI_CORNER_TR;
+    write_hud_bg_row(10, row_buf);
+
+    for (uint8_t r = 11; r < 19; r++) {
+        if (r == 12) {
+            row_buf[0] = UI_PANEL;
+            memset(&row_buf[1], UI_RIVET_H, MAP_COLS - 2);
+            row_buf[MAP_COLS - 1] = UI_PANEL;
+        } else {
+            memset(row_buf, UI_WELL, MAP_COLS);
+            row_buf[0] = UI_PANEL;
+            row_buf[1] = UI_WELL_L;
+            row_buf[MAP_COLS - 2] = UI_WELL_R;
+            row_buf[MAP_COLS - 1] = UI_PANEL;
+        }
+        write_hud_bg_row(r, row_buf);
+    }
+
+    row_buf[0] = UI_CORNER_BL;
+    memset(&row_buf[1], UI_BOT_RIM, MAP_COLS - 2);
+    row_buf[MAP_COLS - 1] = UI_CORNER_BR;
+    write_hud_bg_row(19, row_buf);
 }
 
 void scope_bg_fill(void)

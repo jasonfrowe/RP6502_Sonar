@@ -12,6 +12,7 @@ typedef enum {
     VID_TITLE,
     VID_GAME,
     VID_CHART,
+    VID_QUIT,
     VID_FINALE
 } vid_mode_t;
 
@@ -50,6 +51,7 @@ void ui_draw_air_bar(uint8_t col, uint8_t row, uint8_t cells, uint8_t air, uint8
 /* Console steel backdrop (Plane 0, Mode 2) */
 void hud_bg_init_game(void);
 void hud_bg_init_chart(void);
+void hud_bg_init_quit(void);
 void scope_bg_fill(void);
 
 #endif /* VIDEO_H */

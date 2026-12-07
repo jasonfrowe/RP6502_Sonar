@@ -11,7 +11,7 @@ A Picocomputer 6502 (**RP6502**) enhanced port of **Sonar** (originally created 
 
 ## Overview
 
-A small submarine in a pitch-black underwater cave. The map is invisible: press **Fire** and a 64-ray sonar ping races outward, lighting the cavern walls in glowing phosphor green before they fade back into darkness. Find the **40 sunken gold prizes** hidden across a **10 × 10 interconnected cave network**, refuel at hidden **air pockets** or the sunlit **surface**, and bring every prize home before your 10 minutes of air run out — while evading the **crimson Hunter submarine** that hears every ping you make.
+A small submarine in a pitch-black underwater cave. The map is invisible: press **Fire** and a 64-ray sonar ping races outward, lighting the cavern walls in glowing phosphor green before they fade back into darkness. Find the **40 sunken gold prizes** hidden across a **10 × 10 interconnected cave network**, refuel at hidden **air pockets** or the sunlit **surface**, and bring every prize home before your **5 minutes of air** run out — while evading the **crimson Hunter submarine** that hears every ping you make.
 
 ## RP6502 Enhancements Over Atari 7800
 
@@ -23,7 +23,7 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
   - Detailed animated 4bpp Mode 5 sprites: yellow explorer submarine with glowing aqua viewport and spinning propeller, menacing crimson hunter submarine, 4-frame sparkling gold gems, pulsing cyan decoy beacons, 16-spark live expanding sonar wavefront rings (green/red/cyan), rising engine wake & refill bubbles, crimson off-screen bearing pips, and a 24×24 underwater decoy detonation shockwave.
 - **No AstroCart MathUnit Required**: Software fixed-point trig (`cos256`/`sin256`), octant `atan2`, fast `hypot`, and bit-for-bit exact AstroCart 32-bit xorshift RNG (`src/math_fixed.c`) so every 4-digit cave seed (`0000`–`9999`, e.g. `0427`) generates the **exact same 100-screen cave** as Sonar 7800.
 - **Toggleable Sonar Sector Chart**: Press `Tab` / `M` / `SELECT` during a dive to inspect discovered sectors, passages, surface entrance, spotted prizes, and air pockets without spoiling unexplored dark sectors.
-- **Adaptive OPL2 FM Audio**: 3 streamed 6-channel VGM tracks (`Title`, `Dive`, `Hunt`) with real-time per-channel voice masking (layers open as you dive deeper or as the hunter closes in), 15 FM SFX on channels 7–8, plus live channel-6 distance-pitched cave echoes, chase clicks, bubbles, and low-air pips.
+- **Adaptive 7-Channel OPL2 FM Audio**: 3 multi-section OPL2 tracks (`Title` orchestral *silvergun* theme, `Dive` minimal *techno* pulse, `Hunt` urgent *dnb* breakbeat) authored with `musicgen` + RPTracker's 256-patch `gm_bank` and exported via Furnace, featuring real-time 7-channel voice masking (layers open as you dive deeper or as the hunter closes in), 15 streamed FM SFX plus live distance-pitched cave echoes, chase clicks, bubbles, and low-air pips on channels 7–8.
 - **Persistent Records**: Best dive, caves cleared, and last cave seed saved automatically to `SAVE:sonar.dat`.
 
 | Title Scope | Surface Ping (Cave 0427) | Hunter Contact |
@@ -42,7 +42,7 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
 | Sonar Ping / Dive / Confirm | `A` | `Z`, `J`, `Space`, or `Enter` |
 | Drop Decoy / Reset Cave to `RANDOM` | `B` / `X` / `Y` | `X`, `C`, `K`, `Esc`, or `Backspace` |
 | Toggle Sonar Sector Chart | `SELECT` / `L1` / `R1` | `Tab` or `M` |
-| Return to Title | `START` | `P` |
+| Pause / Quit to Title (with confirmation) | `START` | `P` (`Y`/`Z` quit, `N`/`X`/`P` resume) |
 
 ## Building & Running
 

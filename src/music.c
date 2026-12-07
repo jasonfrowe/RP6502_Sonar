@@ -24,9 +24,9 @@ void music_init(void)
 {
     memset(&player, 0, sizeof(player));
     player.fd = -1;
-    player.voice_mask = 0x3Fu;
+    player.voice_mask = 0x7Fu;
     cur_song = MUS_NONE;
-    cur_mask = 0x3Fu;
+    cur_mask = 0x7Fu;
     xreg_ria_opl(XRAM_OPL);
     opl_init();
 }
@@ -37,7 +37,7 @@ void music_stop(void)
         vgm_close(&player);
     player.fd = -1;
     cur_song = MUS_NONE;
-    for (uint8_t ch = 0; ch < 6; ch++)
+    for (uint8_t ch = 0; ch < 7; ch++)
         opl_write((uint8_t)(0xB0u + ch), 0);
 }
 
@@ -59,7 +59,7 @@ void music_set_mask(uint8_t voice_mask)
     uint8_t dropped = (uint8_t)(cur_mask & ~voice_mask);
     cur_mask = voice_mask;
     player.voice_mask = voice_mask;
-    for (uint8_t ch = 0; ch < 6; ch++) {
+    for (uint8_t ch = 0; ch < 7; ch++) {
         if (dropped & (uint8_t)(1u << ch))
             opl_write((uint8_t)(0xB0u + ch), 0);
     }

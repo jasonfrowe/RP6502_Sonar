@@ -22,7 +22,7 @@
 #define POCKET_SLOTS 4u
 #define PRIZE_T      100u
 #define AIR_MAX      250u
-#define AIR_STEP     144u
+#define AIR_STEP     72u  /* 250 * 72 / 60 = 300s = 5:00 minutes of air */
 #define FADE_OUT     3u
 #define DECOY_MAX    3u
 #define DECOY_PINGS  15u
