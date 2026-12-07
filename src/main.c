@@ -385,7 +385,7 @@ static void update_title(void)
         hud_dirty = true;
         draw_game_hud();
 
-        music_set_mask(0x54u); /* Shallows: bass + kick + hat */
+        music_set_mask(0x22u); /* Shallows: bass + hat */
         music_play(MUS_DIVE);
     }
 }
@@ -502,14 +502,14 @@ static void update_music_director(void)
         hunt_linger--;
     }
 
-    /* 7-channel OPL2 voice masks (bit0=lead, 1=arp, 2=bass, 3=pad, 4=kick, 5=snare, 6=hat) */
+    /* Dive & Hunt use 6 channels (0=lead, 1=bass, 2=arp, 3=pad, 4=drums, 5=hat); Title uses 0..6 */
     if (hunt_linger > 0u) {
         uint8_t d = hunter_dist_to_sub(NULL, NULL);
-        uint8_t mask = (d < 16u) ? 0x7Fu : ((d < 32u) ? 0x76u : 0x74u);
+        uint8_t mask = (d < 16u) ? 0x3Fu : ((d < 32u) ? 0x36u : 0x32u);
         music_set_mask(mask);
         music_play(MUS_HUNT);
     } else {
-        uint8_t mask = (g_son.sy <= 2u) ? 0x54u : ((g_son.sy <= 5u) ? 0x7Cu : 0x7Fu);
+        uint8_t mask = (g_son.sy <= 2u) ? 0x22u : ((g_son.sy <= 5u) ? 0x3Au : 0x3Fu);
         music_set_mask(mask);
         music_play(MUS_DIVE);
     }

@@ -245,8 +245,23 @@ def main() -> int:
     parser.add_argument("--prog", help="A,B progression indices (styles 9+)")
     parser.add_argument("--vol", help="7 comma-separated volume offsets (lead,arp,bass,pad,kick,snare,hat)")
     parser.add_argument("--patch", help="7 comma-separated hex patch IDs")
+    parser.add_argument("--export-fur", metavar="PATH",
+                        help="export an existing .fur file (e.g. music/fur/Title.fur) to music/<stem>.vgm without regenerating it")
     parser.add_argument("--list", action="store_true", help="list tracks and exit")
     args = parser.parse_args(_fuse_negative_values(sys.argv[1:]))
+
+    if args.export_fur:
+        fur_path = Path(args.export_fur)
+        vgm_path = VGM_DIR / f"{fur_path.stem}.vgm"
+        _validate_fur(fur_path)
+        _export_vgm(fur_path, vgm_path)
+        info = _audit_vgm(vgm_path)
+        print(
+            f"  {fur_path.stem:5s}  exported from {fur_path} -> {vgm_path}  "
+            f"{info['bytes']:6d} B  {info['seconds']:5.1f}s  loop={info['has_loop']}  "
+            f"keyons={info['ch_keyons']}"
+        )
+        return 0
 
     if args.list:
         for spec in tracks.TRACKS:
