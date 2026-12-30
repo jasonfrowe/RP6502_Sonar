@@ -47,6 +47,7 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
 | Drop Decoy / Reset Cave to `RANDOM` | `B` / `X` / `Y` | `X`, `C`, `K`, `Esc`, or `Backspace` |
 | Toggle Sonar Sector Chart | `SELECT` / `L1` / `R1` | `Tab` or `M` |
 | Pause / Quit to Title (with confirmation) | `START` | `P` (`Y`/`Z` quit, `N`/`X`/`P` resume) |
+| Leave the game, from the title | `SELECT`, then `A` | `Tab`, then `Y` |
 
 ## Building & Running
 

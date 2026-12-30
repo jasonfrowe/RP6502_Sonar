@@ -1,6 +1,7 @@
 #include <rp6502.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "game.h"
@@ -43,6 +44,7 @@ static uint8_t t_hint;
 static uint8_t t_cur_dig;
 static uint8_t t_blink;
 static uint8_t t_hint_last;
+static bool t_quit; /* asking whether to leave the game */
 
 /* Gameplay audio/HUD state */
 static uint8_t hunt_linger;
@@ -189,15 +191,17 @@ static void title_draw_cave_line(void)
 
 static void title_draw_hint(uint8_t idx)
 {
-    static const char *const hints[5] = {
+    static const char *const hints[6] = {
         "PRESS FIRE TO DIVE",
         "FIND 40 PRIZES, BRING THEM UP",
         "Z/A: PING   X/B: DECOY   TAB: CHART",
         "EVERY PING IS HEARD",
-        "ARROWS: CAVE NUMBER   X: RANDOM"
+        "ARROWS: CAVE NUMBER   X: RANDOM",
+        "SELECT / TAB: QUIT"
     };
-    static const uint8_t pals[5] = {
-        PAL_TXT_GREEN, PAL_TXT_GOLD, PAL_TXT_WHITE, PAL_TXT_RED, PAL_TXT_CYAN
+    static const uint8_t pals[6] = {
+        PAL_TXT_GREEN, PAL_TXT_GOLD, PAL_TXT_WHITE, PAL_TXT_RED, PAL_TXT_CYAN,
+        PAL_TXT_WHITE
     };
     video_set_ui_band_pal(2, pals[idx]);
     if (idx == 0u && (frame_cnt & 32u) == 0u) {
@@ -218,6 +222,7 @@ static void enter_title(void)
     t_hint = 0;
     t_hint_last = 0xFFu;
     t_blink = 0;
+    t_quit = false;
 
     video_set_mode(VID_TITLE);
     scope_bg_fill();
@@ -323,9 +328,31 @@ static void update_title(void)
         spr_hide(SPR_HUNTER);
     }
 
+    /* SELECT asks, in place of the hints */
+    if (t_quit) {
+        if (in_pressed & (IN_PING | IN_YES)) {
+            music_stop();
+            exit(0); /* back to the monitor, or a launcher */
+        }
+        if (in_pressed & (IN_DECOY | IN_RESET | IN_NO | IN_CHART)) {
+            t_quit = false;
+            t_hint_last = 0xFFu; /* draw it again */
+            sfx_player(SFX_MENU_TICK, 4u);
+        }
+        return;
+    }
+    if (in_pressed & IN_CHART) {
+        t_quit = true;
+        video_set_ui_band_pal(2, PAL_TXT_RED);
+        ui_clear_row(20);
+        ui_center(20, "QUIT THE GAME?   A/Y: YES   B/N: NO");
+        sfx_player(SFX_MENU_TICK, 5u);
+        return;
+    }
+
     /* Rotating hint banner every 128 frames */
     if ((frame_cnt & 127u) == 0u)
-        t_hint = (uint8_t)((t_hint + 1u) % 5u);
+        t_hint = (uint8_t)((t_hint + 1u) % 6u);
     if (t_hint == 0u || t_hint != t_hint_last) {
         title_draw_hint(t_hint);
         t_hint_last = t_hint;
@@ -364,7 +391,7 @@ static void update_title(void)
         title_draw_cave_line();
 
     /* Press FIRE to start dive */
-    if (in_pressed & IN_PING) {
+    if (in_pressed & (IN_PING | IN_RESET)) {
         if (g_world.random_seed)
             roll_random_seed();
         for (uint8_t i = 0; i < 4; i++)
