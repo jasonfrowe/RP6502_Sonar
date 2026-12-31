@@ -44,7 +44,6 @@ static uint8_t t_hint;
 static uint8_t t_cur_dig;
 static uint8_t t_blink;
 static uint8_t t_hint_last;
-static bool t_quit; /* asking whether to leave the game */
 
 /* Gameplay audio/HUD state */
 static uint8_t hunt_linger;
@@ -156,7 +155,7 @@ static void draw_game_hud(void)
 
     /* Row 28: Contextual status ticker */
     ui_clear_row(28);
-    const char *line = "Z:PING  X:DECOY  TAB:CHART  P:QUIT";
+    const char *line = "Z:PING  X:DECOY  TAB:CHART  P:PAUSE";
     if (ticker_timer > 0u && ticker_msg)
         line = ticker_msg;
     else if (g_son.filling)
@@ -174,41 +173,47 @@ static void draw_game_hud(void)
 /* Title Screen                                                       */
 /* ------------------------------------------------------------------ */
 
-static void title_draw_cave_line(void)
+enum { ROW_DIVE, ROW_CAVE, ROW_QUIT, TITLE_ROWS };
+static uint8_t t_sel;
+static bool t_edit; /* the cave's digits: the arrows are theirs */
+
+static void title_draw_menu(void)
 {
-    ui_clear_row(23);
-    if (g_world.random_seed) {
-        ui_center(23, "CAVE: RANDOM");
-    } else {
-        char buf[16] = "CAVE: 0000";
-        for (uint8_t i = 0; i < 4; i++)
-            buf[6 + i] = (char)('0' + g_world.seed[i]);
-        if (t_blink && (t_blink & 16u))
-            buf[6 + t_cur_dig] = '_';
-        ui_center(23, buf);
+    static const char *const plain[TITLE_ROWS] = {"DIVE", "CAVE: RANDOM", "QUIT"};
+    for (uint8_t i = 0; i < TITLE_ROWS; i++) {
+        char buf[20] = "> ";
+        strcat(buf, plain[i]);
+        if (i == ROW_CAVE && !g_world.random_seed) {
+            for (uint8_t k = 0; k < 4; k++)
+                buf[8 + k] = (t_edit && k == t_cur_dig && (t_blink & 16u)) ? '_' : (char)('0' + g_world.seed[k]);
+            buf[12] = 0;
+        }
+        strcat(buf, " <");
+        if (i != t_sel) {
+            buf[strlen(buf) - 2u] = 0;
+            ui_center((uint8_t)(22u + i), buf + 2);
+        } else {
+            ui_center((uint8_t)(22u + i), buf);
+        }
     }
 }
 
+#define HINTS 4u
+
 static void title_draw_hint(uint8_t idx)
 {
-    static const char *const hints[6] = {
-        "PRESS FIRE TO DIVE",
+    static const char *const hints[HINTS + 1u] = {
         "FIND 40 PRIZES, BRING THEM UP",
-        "Z/A: PING   X/B: DECOY   TAB: CHART",
+        "A/Z: PING   X: DECOY   Y/TAB: CHART",
         "EVERY PING IS HEARD",
-        "ARROWS: CAVE NUMBER   X: RANDOM",
-        "SELECT / TAB: QUIT"
+        "X: A RANDOM CAVE",
+        "ARROWS: CAVE   A: DIVE   B: DONE"
     };
-    static const uint8_t pals[6] = {
-        PAL_TXT_GREEN, PAL_TXT_GOLD, PAL_TXT_WHITE, PAL_TXT_RED, PAL_TXT_CYAN,
-        PAL_TXT_WHITE
+    static const uint8_t pals[HINTS + 1u] = {
+        PAL_TXT_GOLD, PAL_TXT_WHITE, PAL_TXT_RED, PAL_TXT_CYAN, PAL_TXT_GREEN
     };
     video_set_ui_band_pal(2, pals[idx]);
-    if (idx == 0u && (frame_cnt & 32u) == 0u) {
-        ui_clear_row(20);
-    } else {
-        ui_center(20, hints[idx]);
-    }
+    ui_center(20, hints[idx]);
 }
 
 static void enter_title(void)
@@ -222,7 +227,8 @@ static void enter_title(void)
     t_hint = 0;
     t_hint_last = 0xFFu;
     t_blink = 0;
-    t_quit = false;
+    t_sel = ROW_DIVE;
+    t_edit = false;
 
     video_set_mode(VID_TITLE);
     scope_bg_fill();
@@ -236,7 +242,7 @@ static void enter_title(void)
     for (uint8_t c = 4; c < 36; c++)
         ui_tile(c, 19, UI_SCAN_LINE);
 
-    title_draw_cave_line();
+    title_draw_menu();
 
     /* Persistent best dive */
     char bbuf[24] = "BEST DIVE: 00 OF 40";
@@ -328,70 +334,57 @@ static void update_title(void)
         spr_hide(SPR_HUNTER);
     }
 
-    /* SELECT asks, in place of the hints */
-    if (t_quit) {
-        if (in_pressed & (IN_PING | IN_YES)) {
-            music_stop();
-            exit(0); /* back to the monitor, or a launcher */
-        }
-        if (in_pressed & (IN_DECOY | IN_RESET | IN_NO | IN_CHART)) {
-            t_quit = false;
-            t_hint_last = 0xFFu; /* draw it again */
-            sfx_player(SFX_MENU_TICK, 4u);
-        }
-        return;
-    }
-    if (in_pressed & IN_CHART) {
-        t_quit = true;
-        video_set_ui_band_pal(2, PAL_TXT_RED);
-        ui_clear_row(20);
-        ui_center(20, "QUIT THE GAME?   A/Y: YES   B/N: NO");
-        sfx_player(SFX_MENU_TICK, 5u);
-        return;
-    }
-
     /* Rotating hint banner every 128 frames */
     if ((frame_cnt & 127u) == 0u)
-        t_hint = (uint8_t)((t_hint + 1u) % 6u);
-    if (t_hint == 0u || t_hint != t_hint_last) {
-        title_draw_hint(t_hint);
-        t_hint_last = t_hint;
+        t_hint = (uint8_t)((t_hint + 1u) % HINTS);
+    uint8_t hint = t_edit ? HINTS : t_hint;
+    if (hint != t_hint_last) {
+        title_draw_hint(hint);
+        t_hint_last = hint;
     }
 
-    /* Cave seed editing controls */
-    bool seed_changed = false;
+    bool dive = false;
+    bool changed = true;
     if (in_pressed & IN_DECOY) {
         g_world.random_seed = true;
+        t_edit = false;
+    } else if (!t_edit && (in_pressed & (IN_UP | IN_DOWN))) {
+        t_sel = (uint8_t)((t_sel + ((in_pressed & IN_DOWN) ? 1u : TITLE_ROWS - 1u)) % TITLE_ROWS);
+    } else if (!t_edit && ((in_pressed & (IN_LEFT | IN_RIGHT)) || (t_sel == ROW_CAVE && (in_pressed & IN_PING)))) {
+        t_sel = ROW_CAVE;
+        t_edit = true;
+        t_cur_dig = 0u;
+        g_world.random_seed = false;
+    } else if (in_pressed & IN_RIGHT) {
+        if (t_cur_dig < 3u) t_cur_dig++;
+    } else if (in_pressed & IN_LEFT) {
+        if (t_cur_dig > 0u) t_cur_dig--;
+    } else if (in_pressed & IN_UP) {
+        g_world.seed[t_cur_dig] = (uint8_t)((g_world.seed[t_cur_dig] + 1u) % 10u);
+    } else if (in_pressed & IN_DOWN) {
+        g_world.seed[t_cur_dig] = (g_world.seed[t_cur_dig] == 0u) ? 9u : (uint8_t)(g_world.seed[t_cur_dig] - 1u);
+    } else if (in_pressed & IN_BACK) {
+        t_sel = t_edit ? ROW_DIVE : ROW_QUIT; /* it only points there: nobody leaves by accident */
+        t_edit = false;
+    } else if ((in_pressed & IN_PING) && t_sel == ROW_QUIT) {
+        music_stop();
+        exit(0); /* back to the monitor, or a launcher */
+    } else if (in_pressed & (IN_PING | IN_RESET)) {
+        dive = t_sel != ROW_QUIT;
+        changed = false;
+    } else {
+        changed = false;
+    }
+    if (changed) {
         t_blink = 0u;
         sfx_player(SFX_MENU_TICK, 3u);
-        seed_changed = true;
-    } else if (in_pressed & (IN_UP | IN_DOWN | IN_LEFT | IN_RIGHT)) {
-        t_blink = 180u;
-        sfx_player(SFX_MENU_TICK, 3u);
-        if (g_world.random_seed) {
-            g_world.random_seed = false;
-            t_cur_dig = 0u;
-        } else if (in_pressed & IN_RIGHT) {
-            if (t_cur_dig < 3u) t_cur_dig++;
-        } else if (in_pressed & IN_LEFT) {
-            if (t_cur_dig > 0u) t_cur_dig--;
-        } else if (in_pressed & IN_UP) {
-            g_world.seed[t_cur_dig] = (uint8_t)((g_world.seed[t_cur_dig] + 1u) % 10u);
-        } else if (in_pressed & IN_DOWN) {
-            g_world.seed[t_cur_dig] = (g_world.seed[t_cur_dig] == 0u) ? 9u : (uint8_t)(g_world.seed[t_cur_dig] - 1u);
-        }
-        seed_changed = true;
+    } else {
+        t_blink++;
     }
-    if (t_blink > 0u) {
-        t_blink--;
-        if ((t_blink & 15u) == 0u)
-            seed_changed = true;
-    }
-    if (seed_changed)
-        title_draw_cave_line();
+    if (changed || (t_edit && (t_blink & 15u) == 0u))
+        title_draw_menu();
 
-    /* Press FIRE to start dive */
-    if (in_pressed & (IN_PING | IN_RESET)) {
+    if (dive) {
         if (g_world.random_seed)
             roll_random_seed();
         for (uint8_t i = 0; i < 4; i++)
@@ -483,7 +476,7 @@ static void enter_chart(void)
     ui_num(32, 23, g_son.held, 2, false);
 
     /* Footer */
-    char foot[38] = "EXPLORED 000/100   TAB/X: RESUME";
+    char foot[38] = "EXPLORED 000/100   TAB/B: RESUME";
     uint8_t vc = g_world.visited_count;
     foot[9]  = (vc >= 100u) ? '1' : ' ';
     foot[10] = (vc >= 10u) ? (char)('0' + ((vc / 10u) % 10u)) : ' ';
@@ -500,7 +493,7 @@ static void update_chart(void)
     uint8_t col = (uint8_t)(6u + g_son.sx * 2u);
     ui_tile(col, row, (frame_cnt & 16u) ? UI_CH_CUR : UI_CH_BASE + 15);
 
-    if (in_pressed & (IN_CHART | IN_DECOY | IN_PING)) {
+    if (in_pressed & (IN_CHART | IN_DECOY | IN_PING | IN_BACK)) {
         sfx_player(SFX_MENU_TICK, 3u);
         g_state = ST_PLAY;
         hud_bg_init_game();
@@ -734,6 +727,16 @@ static void render_game_sprites(bool caught_flash)
         spr_hide((uint8_t)(SPR_RING_BASE + k));
 }
 
+static bool to_title; /* the line that's chosen */
+
+static void pause_draw(void)
+{
+    ui_center(16, to_title ? "RESUME" : "> RESUME <");
+    ui_center(18, to_title ? "> TITLE SCREEN <" : "TITLE SCREEN");
+    video_set_ui_band_pal(3, to_title ? PAL_TXT_WHITE : PAL_TXT_GREEN);
+    video_set_ui_band_pal(4, to_title ? PAL_TXT_GREEN : PAL_TXT_WHITE);
+}
+
 static void enter_quit_confirm(game_state_t from)
 {
     sfx_player(SFX_MENU_TICK, 5u);
@@ -752,20 +755,24 @@ static void enter_quit_confirm(game_state_t from)
     for (uint8_t r = 10u; r < 20u; r++)
         ui_clear_row(r);
 
-    ui_center(11, "ABORT DIVE?");
-    ui_center(14, g_son.held ? "UNBANKED PRIZES WILL BE LOST!"
-                             : "CURRENT DIVE PROGRESS WILL END");
-    ui_center(16, "Y / Z / A : QUIT TO TITLE");
-    ui_center(18, "N / X / P : RESUME DIVE  ");
+    ui_center(11, "PAUSED");
+    ui_center(14, g_son.held ? "LEAVING LOSES THE PRIZES ABOARD!"
+                             : "LEAVING ENDS THIS DIVE");
     video_set_mode(VID_QUIT);
+    to_title = false;
+    pause_draw();
 }
 
 static void update_quit_confirm(void)
 {
-    if (in_pressed & (IN_PING | IN_YES)) {
+    if (in_pressed & (IN_UP | IN_DOWN)) {
+        to_title = !to_title;
+        pause_draw();
+        sfx_player(SFX_MENU_TICK, 3u);
+    } else if ((in_pressed & IN_PING) && to_title) {
         sfx_player(SFX_MENU_TICK, 5u);
         enter_title();
-    } else if (in_pressed & (IN_DECOY | IN_RESET | IN_NO | IN_CHART)) {
+    } else if (in_pressed & (IN_PING | IN_RESET | IN_BACK)) { /* Start goes on, whatever is chosen */
         sfx_player(SFX_MENU_TICK, 4u);
         if (quit_return_state == ST_CHART) {
             enter_chart();
@@ -932,7 +939,7 @@ static void update_finale(void)
     else
         ui_clear_row(26);
 
-    if (in_pressed & (IN_PING | IN_RESET))
+    if (in_pressed & (IN_PING | IN_RESET | IN_BACK))
         enter_title();
 }
 

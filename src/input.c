@@ -27,13 +27,11 @@ static const struct {
     {HID_KEY_X,           IN_DECOY},
     {HID_KEY_C,           IN_DECOY},
     {HID_KEY_K,           IN_DECOY},
-    {HID_KEY_ESCAPE,      IN_DECOY},
-    {HID_KEY_BACKSPACE,   IN_DECOY},
+    {HID_KEY_ESCAPE,      IN_RESET | IN_BACK},
+    {HID_KEY_BACKSPACE,   IN_BACK},
     {HID_KEY_TAB,         IN_CHART},
     {HID_KEY_M,           IN_CHART},
     {HID_KEY_P,           IN_RESET},
-    {HID_KEY_Y,           IN_YES},
-    {HID_KEY_N,           IN_NO},
 };
 
 static const struct {
@@ -42,11 +40,9 @@ static const struct {
     uint16_t bits;
 } padmap[] = {
     {2, GAMEPAD_BTN0_A,      IN_PING},
-    {2, GAMEPAD_BTN0_B,      IN_DECOY},
+    {2, GAMEPAD_BTN0_B,      IN_BACK},
     {2, GAMEPAD_BTN0_X,      IN_DECOY},
-    {2, GAMEPAD_BTN0_Y,      IN_DECOY},
-    {2, GAMEPAD_BTN0_L1,     IN_CHART},
-    {2, GAMEPAD_BTN0_R1,     IN_CHART},
+    {2, GAMEPAD_BTN0_Y,      IN_CHART},
     {3, GAMEPAD_BTN1_SELECT, IN_CHART},
     {3, GAMEPAD_BTN1_START,  IN_RESET},
 };

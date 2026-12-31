@@ -109,14 +109,14 @@ void video_set_mode(vid_mode_t mode)
         /* 6 scanline-banded custom 4bpp UI/font layers (ZERO Mode 1!) */
         video_set_ui_band_pal(0, PAL_LOGO);      /* rows 0..7: giant SONAR logo */
         video_set_ui_band_pal(1, PAL_TXT_CYAN);  /* rows 8..18: subtitle */
-        video_set_ui_band_pal(2, PAL_TXT_GREEN); /* rows 19..22: rotating attract hint */
-        video_set_ui_band_pal(3, PAL_TXT_CYAN);  /* rows 23..25: CAVE selector */
+        video_set_ui_band_pal(2, PAL_TXT_GREEN); /* rows 19..20: rotating attract hint */
+        video_set_ui_band_pal(3, PAL_TXT_CYAN);  /* rows 21..25: DIVE, CAVE, QUIT */
         video_set_ui_band_pal(4, PAL_TXT_GOLD);  /* rows 26..27: BEST DIVE */
         video_set_ui_band_pal(5, PAL_TXT_GREEN); /* rows 28..29: credits */
         reg_m2(UI_BAND_ADDR(0), 2,   0,  64);
         reg_m2(UI_BAND_ADDR(1), 2,  64, 152);
-        reg_m2(UI_BAND_ADDR(2), 2, 152, 184);
-        reg_m2(UI_BAND_ADDR(3), 2, 184, 208);
+        reg_m2(UI_BAND_ADDR(2), 2, 152, 168);
+        reg_m2(UI_BAND_ADDR(3), 2, 168, 208);
         reg_m2(UI_BAND_ADDR(4), 2, 208, 224);
         reg_m2(UI_BAND_ADDR(5), 2, 224, 240);
     } else if (mode == VID_GAME) {
@@ -155,10 +155,10 @@ void video_set_mode(vid_mode_t mode)
         xreg_vga_mode5(MODE5_CUSTOM, XRAM_SPR, SPR_TOTAL_COUNT, 1, 160, 208);
         /* Plane 2: top HUD + multi-color modal text + bottom HUD (6 bands = UI_BAND_COUNT) */
         video_set_ui_band_pal(0, PAL_HUD);
-        video_set_ui_band_pal(1, PAL_TXT_RED);   /* rows 10..12: ABORT DIVE? */
+        video_set_ui_band_pal(1, PAL_TXT_CYAN);  /* rows 10..12: PAUSED */
         video_set_ui_band_pal(2, PAL_TXT_GOLD);  /* rows 13..15: warning text */
-        video_set_ui_band_pal(3, PAL_TXT_WHITE); /* rows 16..17: confirm quit */
-        video_set_ui_band_pal(4, PAL_TXT_GREEN); /* rows 18..19: resume dive */
+        video_set_ui_band_pal(3, PAL_TXT_WHITE); /* rows 16..17: RESUME. pause_draw() lights the one that's chosen */
+        video_set_ui_band_pal(4, PAL_TXT_WHITE); /* rows 18..19: TITLE SCREEN */
         video_set_ui_band_pal(5, PAL_HUD);
         reg_m2(UI_BAND_ADDR(0), 2,   0,  24);
         reg_m2(UI_BAND_ADDR(1), 2,  80, 104);

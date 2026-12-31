@@ -252,9 +252,9 @@ run 2
 release p
 run 8
 shot "{IMG}/quit.png"
-press n
+press p
 run 2
-release n
+release p
 run 6
 
 # Mark a realistic explored cave cluster and open the Sonar Sector Chart

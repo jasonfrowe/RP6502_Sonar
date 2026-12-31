@@ -26,7 +26,7 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
   - Multi-tone phosphor cave walls (hot white-mint leading edge → emerald → deep teal → pitch dark) with depth-reactive palettes (`Shallows`, `Mid-Caves`, `Abyss`), shimmering animated sunlit surface waves, and electric-cyan air pockets.
   - Detailed animated 4bpp Mode 5 sprites: yellow explorer submarine with glowing aqua viewport and spinning propeller, menacing crimson hunter submarine, 4-frame sparkling gold gems, pulsing cyan decoy beacons, 16-spark live expanding sonar wavefront rings (green/red/cyan), rising engine wake & refill bubbles, crimson off-screen bearing pips, and a 24×24 underwater decoy detonation shockwave.
 - **No AstroCart MathUnit Required**: Software fixed-point trig (`cos256`/`sin256`), octant `atan2`, fast `hypot`, and bit-for-bit exact AstroCart 32-bit xorshift RNG (`src/math_fixed.c`) so every 4-digit cave seed (`0000`–`9999`, e.g. `0427`) generates the **exact same 100-screen cave** as Sonar 7800.
-- **Toggleable Sonar Sector Chart**: Press `Tab` / `M` / `SELECT` during a dive to inspect discovered sectors, passages, surface entrance, spotted prizes, and air pockets without spoiling unexplored dark sectors.
+- **Toggleable Sonar Sector Chart**: Press `Y` / `SELECT` / `Tab` / `M` during a dive to inspect discovered sectors, passages, surface entrance, spotted prizes, and air pockets without spoiling unexplored dark sectors.
 - **Adaptive 7-Channel OPL2 FM Audio**: 3 multi-section OPL2 tracks (`Title` orchestral *silvergun* theme, `Dive` minimal *techno* pulse, `Hunt` urgent *dnb* breakbeat) authored with `musicgen` + RPTracker's 256-patch `gm_bank` and exported via Furnace, featuring real-time 7-channel voice masking (layers open as you dive deeper or as the hunter closes in), 15 streamed FM SFX plus live distance-pitched cave echoes, chase clicks, bubbles, and low-air pips on channels 7–8.
 - **Persistent Records**: Best dive, caves cleared, and last cave seed saved automatically to `SAVE:sonar.dat`.
 
@@ -42,12 +42,14 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
 
 | Action | Gamepad | Keyboard |
 |---|---|---|
-| Steer Submarine / Choose Cave Digit | D-Pad / Stick | Arrow Keys or `WASD` |
-| Sonar Ping / Dive / Confirm | `A` | `Z`, `J`, `Space`, or `Enter` |
-| Drop Decoy / Reset Cave to `RANDOM` | `B` / `X` / `Y` | `X`, `C`, `K`, `Esc`, or `Backspace` |
-| Toggle Sonar Sector Chart | `SELECT` / `L1` / `R1` | `Tab` or `M` |
-| Pause / Quit to Title (with confirmation) | `START` | `P` (`Y`/`Z` quit, `N`/`X`/`P` resume) |
-| Leave the game, from the title | `SELECT`, then `A` | `Tab`, then `Y` |
+| Steer Submarine | D-Pad / Stick | Arrow Keys or `WASD` |
+| Ping (& Dive) | `A` | `Z`, `J`, `Space`, or `Enter` |
+| Drop Decoy (title: `RANDOM` cave) | `X` | `X`, `C`, or `K` |
+| Sonar Sector Chart | `Y` or `SELECT` | `Tab` or `M` |
+| Pause: a menu, with the title screen | `START` | `P` or `Esc` |
+| Menus: choose, back | `A`, `B` | `Enter`, `Esc` |
+| Choose a cave's number | `CAVE` on the title, then the arrows | the same |
+| Leave the game | `QUIT`, on the title | `QUIT`, on the title |
 
 ## Building & Running
 

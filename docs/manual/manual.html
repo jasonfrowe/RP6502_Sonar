@@ -217,15 +217,15 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
 <section class="page">
   <h2>Getting Started</h2>
   <div class="stripes"><i></i><i></i><i></i></div>
-  <p>Load <code>RP6502_Sonar.rp6502</code> on your Picocomputer RP6502 (or launch the browser edition) with a USB gamepad or keyboard attached. The pulsing sonar scope title appears with an orchestral OPL2 FM theme. Press <b>Fire</b> to dive.</p>
+  <p>Load <code>RP6502_Sonar.rp6502</code> on your Picocomputer RP6502 (or launch the browser edition) with a USB gamepad or keyboard attached. The pulsing sonar scope title appears with an orchestral OPL2 FM theme. Up and down choose a line, and <b>A</b> or <code>Enter</code> takes it: <b>DIVE</b>, <b>CAVE</b> or <b>QUIT</b>.</p>
   <img class="shot sm" src="img/title.png" alt="RP6502 Sonar Title Screen">
   <div class="cap">The Title Scope: live ping sweep, cave seed selector, and your persistent Best Dive.</div>
   <h3>Choosing a Cave (0000&ndash;9999)</h3>
   <p>Every dive is into a 100-screen cave built from a four-digit <b>cave number</b>: <b>10,000 caves</b> in all, and the same number always generates the exact same world.</p>
   <ul>
     <li><b>CAVE: RANDOM</b> rolls a fresh cave as you dive. Its number appears on the top console bar and the Finale screen.</li>
-    <li>Press any <b>Arrow / D-Pad</b> direction on the title to recall the last cave number and edit digits (<b>Left/Right</b> picks a digit; <b>Up/Down</b> changes it).</li>
-    <li>Press <b>Decoy</b> (<code>X</code> / Gamepad <code>B</code>) to return to <b>RANDOM</b>.</li>
+    <li>Choose <b>CAVE</b> to recall the last cave number and edit its digits: <b>Left/Right</b> picks a digit, <b>Up/Down</b> changes it, <b>A</b> dives, and <b>B</b> is done.</li>
+    <li>Press <b>Decoy</b> (<code>X</code>, on the gamepad too) to return to <b>RANDOM</b>.</li>
   </ul>
   <div class="tip">
     <b>Persistent Records:</b> Your <b>Best Dive</b>, cleared caves count, and last cave seed are saved automatically to <code>SAVE:sonar.dat</code> across reboots.
@@ -241,15 +241,15 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
   <div class="keys">
     <div class="key">D-Pad / Arrows / WASD</div><div><b>Steer the sub.</b> Thrusting runs the silent <b>engine glow</b>, dimly lighting rock walls right beside your hull (page&nbsp;8).</div>
     <div class="key a">A / Z / Space / Enter</div><div><b>Sonar Ping.</b> Sends a 64-ray pulse outward, lighting walls, prizes, air pockets, and the hunter. <b>Every ping is heard.</b></div>
-    <div class="key b">B / X / C / Esc</div><div><b>Drop a Decoy.</b> Pings in your place for ~25 seconds to lure the hunter away. Three per dive.</div>
-    <div class="key c">SELECT / Tab / M</div><div><b>Sonar Sector Chart.</b> Pauses the dive to inspect discovered sectors, passages, prizes, and air pockets.</div>
-    <div class="key st">START / P</div><div><b>Pause / Abort Dive.</b> Opens the riveted confirmation dialog (<code>Y</code>/<code>Z</code>/<code>A</code> quits to title; <code>N</code>/<code>X</code>/<code>P</code>/<code>B</code> resumes safely).</div>
+    <div class="key b">X / C / K</div><div><b>Drop a Decoy.</b> Pings in your place for ~25 seconds to lure the hunter away. Three per dive.</div>
+    <div class="key c">Y / Tab / M</div><div><b>Sonar Sector Chart.</b> Pauses the dive to inspect discovered sectors, passages, prizes, and air pockets.</div>
+    <div class="key st">START / P / Esc</div><div><b>Pause.</b> A riveted menu: <b>RESUME</b>, or <b>TITLE SCREEN</b> to abandon the dive. <b>B</b> or <code>Esc</code> resumes.</div>
   </div>
   <h3>On the Title Screen</h3>
   <div class="keys">
-    <div class="key a">Fire (A / Z / Enter)</div><div>Start dive.</div>
-    <div class="key">D-Pad / Arrows</div><div>Recall and edit the 4-digit cave number (page&nbsp;4).</div>
-    <div class="key b">Decoy (B / X / Esc)</div><div>Switch back to <b>CAVE: RANDOM</b>.</div>
+    <div class="key a">A / Z / Enter</div><div>Take the chosen line: <b>DIVE</b>, <b>CAVE</b> or <b>QUIT</b>.</div>
+    <div class="key">D-Pad / Arrows</div><div>Choose a line, or edit the cave number (page&nbsp;4).</div>
+    <div class="key b">Decoy (X / C / K)</div><div>Switch back to <b>CAVE: RANDOM</b>.</div>
   </div>
   <div class="tip">
     <b>Bump, don't crash:</b> The sub bounces gently off rock with a soft thud and never takes hull damage. Only the hunter and an empty air tank can end a dive.
@@ -356,11 +356,11 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
   </ul>
   <div class="two" style="margin-top:0.35em">
     <div>
-      <img class="shot" src="img/quit.png" alt="Quit confirmation dialog">
-      <div class="cap">Press <b>P</b> / <b>START</b> to pause or confirm quitting.</div>
+      <img class="shot" src="img/quit.png" alt="The pause menu">
+      <div class="cap"><b>START</b>, <b>P</b> or <b>Esc</b> pauses.</div>
     </div>
     <div style="font-size:0.91em">
-      <p><b>Safe Pause &amp; Abort:</b> Pushing <code>P</code> or <code>START</code> never ends your dive by accident&mdash;it freezes the action and asks you to confirm before returning to the Title screen.</p>
+      <p><b>Safe Pause:</b> Pausing never ends your dive by accident&mdash;it freezes the action, and only <b>TITLE SCREEN</b> gives the dive up.</p>
     </div>
   </div>
   <div class="folio">9</div>
@@ -448,7 +448,7 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
 <section class="page">
   <h2>Decoys &amp; Sector Chart</h2>
   <div class="stripes"><i></i><i></i><i></i></div>
-  <p>You carry <b>three acoustic decoys</b> per dive. Press <b>Decoy</b> (<code>X</code> / Gamepad <code>B</code>) to drop one in place: moments later it fires bright cyan sonar rings (15 pings over ~25&nbsp;seconds), lighting nearby rock while pulling the hunter straight toward it&mdash;even mid-chase!</p>
+  <p>You carry <b>three acoustic decoys</b> per dive. Press <b>Decoy</b> (<code>X</code>, on the gamepad too) to drop one in place: moments later it fires bright cyan sonar rings (15 pings over ~25&nbsp;seconds), lighting nearby rock while pulling the hunter straight toward it&mdash;even mid-chase!</p>
   <div class="two">
     <div>
       <img class="shot" src="img/decoy.png" alt="Pulsing cyan decoy firing sonar ring">
@@ -456,7 +456,7 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
     </div>
     <div>
       <img class="shot" src="img/chart.png" alt="RP6502 Sonar Sector Chart overlay">
-      <div class="cap">Press <b>Tab</b> / <b>M</b> / <b>SELECT</b> for the live Sector Chart.</div>
+      <div class="cap">Press <b>Y</b>, or <b>Tab</b> / <b>M</b>, for the live Sector Chart.</div>
     </div>
   </div>
   <div class="foe">
@@ -470,7 +470,7 @@ th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; 
     <p>When the hunter reaches a decoy, it detonates in a <b>24&times;24 cyan shockwave</b>, destroying the hunter! A replacement respawns at the far end of the cave.</p></div>
   </div>
   <div class="note" style="margin-top:0.45em">
-    <b>Live Sonar Sector Chart:</b> Press <code>Tab</code>, <code>M</code>, or Gamepad <code>SELECT</code> at any time to pause and inspect every visited sector, its open passages, surface shaft, spotted prizes, and air pockets&mdash;leaving unexplored sectors dark.
+    <b>Live Sonar Sector Chart:</b> Press <code>Tab</code>, <code>M</code>, or Gamepad <code>Y</code> at any time to pause and inspect every visited sector, its open passages, surface shaft, spotted prizes, and air pockets&mdash;leaving unexplored sectors dark.
   </div>
   <div class="folio">13</div>
 </section>

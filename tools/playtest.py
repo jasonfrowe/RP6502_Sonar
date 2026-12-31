@@ -113,21 +113,21 @@ run 2
 release tab
 run 8
 
-# 6b. Press P -> Quit Confirmation modal pauses dive (air frozen!), N cancels, P+Y quits
+# 6b. Press P -> the pause freezes the dive (air too!), P again goes on
 poke (g_son + 27) 200
 poke (g_son + 28) 10
 press p
 run 2
 release p
 run 30
-# Air must remain completely frozen while quit dialog is open!
+# Air must remain completely frozen while it is paused!
 peek (g_son + 27) 200
 peek (g_son + 28) 10
 shot "{out}/shot_quit.png"
-# Press N to resume dive -> air ticks again!
-press n
+# Press P to resume dive -> air ticks again!
+press p
 run 2
-release n
+release p
 run 15
 peek (g_son + 27) 199
 
@@ -145,7 +145,7 @@ release z
 run 20
 peek (g_save + 4) 3
 
-# 9. Start another dive, press P then Y -> confirm quit back to Title (g_state == 0)
+# 9. Start another dive, press P, then TITLE SCREEN (g_state == 0)
 press z
 run 2
 release z
@@ -156,9 +156,13 @@ run 2
 release p
 run 8
 peek g_state 3
-press y
+press down
 run 2
-release y
+release down
+run 3
+press z
+run 2
+release z
 run 10
 peek g_state 0
 """
