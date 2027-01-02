@@ -49,7 +49,7 @@ A small submarine in a pitch-black underwater cave. The map is invisible: press 
 | Pause: a menu, with the title screen | `START` | `P` or `Esc` |
 | Menus: choose, back | `A`, `B` | `Enter`, `Esc` |
 | Choose a cave's number | `CAVE` on the title, then the arrows | the same |
-| Leave the game | `QUIT`, on the title | `QUIT`, on the title |
+| Leave the game, if started from the [Arcade](https://github.com/jasonfrowe/RP6502_Arcade) or another launcher | `QUIT`, on the title | `QUIT`, on the title |
 
 ## Building & Running
 

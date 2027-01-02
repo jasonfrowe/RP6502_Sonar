@@ -175,12 +175,13 @@ static void draw_game_hud(void)
 
 enum { ROW_DIVE, ROW_CAVE, ROW_QUIT, TITLE_ROWS };
 static uint8_t t_sel;
+static uint8_t t_rows; /* QUIT is there only if a launcher started us: without one, exit() stops a MiSTer, a Pocket, RetroArch or a web page for good */
 static bool t_edit; /* the cave's digits: the arrows are theirs */
 
 static void title_draw_menu(void)
 {
     static const char *const plain[TITLE_ROWS] = {"DIVE", "CAVE: RANDOM", "QUIT"};
-    for (uint8_t i = 0; i < TITLE_ROWS; i++) {
+    for (uint8_t i = 0; i < t_rows; i++) {
         char buf[20] = "> ";
         strcat(buf, plain[i]);
         if (i == ROW_CAVE && !g_world.random_seed) {
@@ -349,7 +350,7 @@ static void update_title(void)
         g_world.random_seed = true;
         t_edit = false;
     } else if (!t_edit && (in_pressed & (IN_UP | IN_DOWN))) {
-        t_sel = (uint8_t)((t_sel + ((in_pressed & IN_DOWN) ? 1u : TITLE_ROWS - 1u)) % TITLE_ROWS);
+        t_sel = (uint8_t)((t_sel + ((in_pressed & IN_DOWN) ? 1u : t_rows - 1u)) % t_rows);
     } else if (!t_edit && ((in_pressed & (IN_LEFT | IN_RIGHT)) || (t_sel == ROW_CAVE && (in_pressed & IN_PING)))) {
         t_sel = ROW_CAVE;
         t_edit = true;
@@ -363,7 +364,7 @@ static void update_title(void)
         g_world.seed[t_cur_dig] = (uint8_t)((g_world.seed[t_cur_dig] + 1u) % 10u);
     } else if (in_pressed & IN_DOWN) {
         g_world.seed[t_cur_dig] = (g_world.seed[t_cur_dig] == 0u) ? 9u : (uint8_t)(g_world.seed[t_cur_dig] - 1u);
-    } else if (in_pressed & IN_BACK) {
+    } else if ((in_pressed & IN_BACK) && (t_edit || t_rows > ROW_QUIT)) {
         t_sel = t_edit ? ROW_DIVE : ROW_QUIT; /* it only points there: nobody leaves by accident */
         t_edit = false;
     } else if ((in_pressed & IN_PING) && t_sel == ROW_QUIT) {
@@ -949,6 +950,7 @@ static void update_finale(void)
 
 int main(void)
 {
+    t_rows = ria_attr_get(RIA_ATTR_LAUNCHER) > 0 ? TITLE_ROWS : ROW_QUIT;
     input_init();
     music_init();
     sfx_init();
